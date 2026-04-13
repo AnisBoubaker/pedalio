@@ -42,3 +42,4 @@ Construire dans ce depot une application web de velos communautaires et toute sa
 - Le backlog structure utilise les statuts suggeres `A cadrer`, `Pret`, `En cours`, `En revue`, `Pret pour test`, `Termine`, `Bloque`.
 - Arbitrages acceptes avant planification: emprunt avec etape de demande avant activation; cloture forcee admin avec choix du statut final du velo et raison obligatoire; velo en maintenance exclu de l'eligibilite gratuite; journal admin complet et journal membre limite; reinitialisation des donnees de demo par script documente.
 - Simulation de sprints retenue: 12 sprints de deux semaines du 2025-10-27 au 2026-04-10, juste avant la date courante du projet 2026-04-13.
+- Export Jira prepare avant implementation: CSV epics, CSV stories complet, CSV stories par equipe A/B; champs `Assignee` laisses vides car les usagers Jira/QAlity seront ajoutes plus tard dans chaque instance.

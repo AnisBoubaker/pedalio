@@ -1,0 +1,9 @@
+Project Key,Issue Type,Summary,Epic Name,Description,Priority,Labels,Assignee,External ID
+PED,Epic,Comptes et acces,PED-EPIC-01 Comptes et acces,"Permettre l'entree securisee dans le service. Domaines: acces, compte, profil, roles applicatifs.",Highest,"pedalio,epic,acces",,PED-EPIC-01
+PED,Epic,Velos partages,PED-EPIC-02 Velos partages,"Declarer et gerer les velos mis a disposition. Domaines: gestion des velos, statuts, proprietaire.",Highest,"pedalio,epic,velos",,PED-EPIC-02
+PED,Epic,Catalogue et disponibilite,PED-EPIC-03 Catalogue et disponibilite,"Trouver un velo empruntable. Domaines: catalogue, recherche, fiche velo.",Highest,"pedalio,epic,catalogue",,PED-EPIC-03
+PED,Epic,Emprunts et restitutions,PED-EPIC-04 Emprunts et restitutions,"Gerer le cycle de vie d'un emprunt. Domaines: emprunt, restitution, historique.",Highest,"pedalio,epic,emprunts",,PED-EPIC-04
+PED,Epic,Eligibilite et abonnement,PED-EPIC-05 Eligibilite et abonnement,"Appliquer la regle gratuite ou payante. Domaines: eligibilite, abonnement, paiement simule.",Highest,"pedalio,epic,abonnement",,PED-EPIC-05
+PED,Epic,Incidents et moderation,PED-EPIC-06 Incidents et moderation,"Traiter les problemes et cas litigieux. Domaines: signalements, incidents, moderation.",Medium,"pedalio,epic,incidents",,PED-EPIC-06
+PED,Epic,Administration operationnelle,PED-EPIC-07 Administration operationnelle,"Superviser et corriger les donnees sensibles. Domaines: back-office minimal, actions admin.",Medium,"pedalio,epic,admin",,PED-EPIC-07
+PED,Epic,Donnees notifications et testabilite,PED-EPIC-08 Donnees notifications et testabilite,"Soutenir l'execution manuelle des tests. Domaines: donnees demo, messages systeme, traces.",Medium,"pedalio,epic,testabilite",,PED-EPIC-08
