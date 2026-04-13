@@ -32,7 +32,8 @@ Construire dans ce depot une application web de velos communautaires et toute sa
 
 ## Decision courante
 
-- Derniere etape terminee: etape 1, cadrage produit / projet.
-- Prochaine etape attendue apres validation: etape 2, perimetre fonctionnel global.
-- Ne pas produire les EPICS, le backlog ni les sprints avant validation.
+- Derniere etape terminee: etape 2, perimetre fonctionnel global.
+- Prochaine etape attendue apres validation: etape 3, definition des EPICS.
+- Ne pas produire le backlog ni les sprints avant validation.
 - Arborescence initiale retenue: `docs/cadrage`, `docs/product`, `docs/agile`, `docs/testing`, `exports/jira`, `src`.
+- Les roles "enseignant", "evaluateur" et "etudiant testeur" sont des parties prenantes pedagogiques externes, pas des roles applicatifs Pedalio.
