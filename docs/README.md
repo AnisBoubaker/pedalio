@@ -10,7 +10,7 @@ Pedalio est une application web de vélos communautaires conçue comme support p
 | Memoire | Memoire projet exploitable | [MEMOIRE_PROJET.md](MEMOIRE_PROJET.md) | Initialisee |
 | 2 | Perimetre fonctionnel global | [perimetre-fonctionnel.md](product/perimetre-fonctionnel.md) | Termine |
 | 3 | EPICS | [epics.md](agile/epics.md) | Termine |
-| 4 | Features / user stories | `agile/user-stories.md` | A faire |
+| 4 | Features / user stories | [user-stories.md](agile/user-stories.md) | Termine |
 | 5 | Backlog structure | `agile/backlog.md` | A faire |
 | 6 | Simulation de sprints sur six mois | `agile/sprints.md` | A faire |
 | 7 | Implementation incrementale avec anomalies volontaires | `../src` | A faire |
