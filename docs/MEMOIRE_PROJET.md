@@ -32,10 +32,12 @@ Construire dans ce depot une application web de velos communautaires et toute sa
 
 ## Decision courante
 
-- Derniere etape terminee: etape 4, features et user stories associees.
-- Prochaine etape attendue apres validation: etape 5, backlog structure.
-- Ne pas produire le backlog ni les sprints avant validation.
+- Derniere etape terminee: etape 5, backlog structure.
+- Prochaine etape attendue apres validation: etape 6, simulation de sprints sur six mois.
+- Ne pas produire les sprints avant validation.
 - Arborescence initiale retenue: `docs/cadrage`, `docs/product`, `docs/agile`, `docs/testing`, `exports/jira`, `src`.
 - Les roles "enseignant", "evaluateur" et "etudiant testeur" sont des parties prenantes pedagogiques externes, pas des roles applicatifs Pedalio.
 - Identifiants EPICS retenus: `PED-EPIC-01` a `PED-EPIC-08`.
 - Identifiants user stories retenus: `PED-US-001` a `PED-US-040`.
+- Le backlog structure utilise les statuts suggeres `A cadrer`, `Pret`, `En cours`, `En revue`, `Pret pour test`, `Termine`, `Bloque`.
+- Arbitrages acceptes avant planification: emprunt avec etape de demande avant activation; cloture forcee admin avec choix du statut final du velo et raison obligatoire; velo en maintenance exclu de l'eligibilite gratuite; journal admin complet et journal membre limite; reinitialisation des donnees de demo par script documente.
