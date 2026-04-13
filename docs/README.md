@@ -12,7 +12,7 @@ Pedalio est une application web de vélos communautaires conçue comme support p
 | 3 | EPICS | [epics.md](agile/epics.md) | Termine |
 | 4 | Features / user stories | [user-stories.md](agile/user-stories.md) | Termine |
 | 5 | Backlog structure | [backlog.md](agile/backlog.md) | Termine |
-| 6 | Simulation de sprints sur six mois | `agile/sprints.md` | A faire |
+| 6 | Simulation de sprints sur six mois | [sprints.md](agile/sprints.md) | Termine |
 | 7 | Implementation incrementale avec anomalies volontaires | `../src` | A faire |
 | 8 | Export ou reconstitution Jira | `../exports/jira` | A faire |
 | 9 | Base pour tests manuels | `testing` | A faire |
