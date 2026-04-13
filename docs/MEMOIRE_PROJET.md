@@ -32,8 +32,9 @@ Construire dans ce depot une application web de velos communautaires et toute sa
 
 ## Decision courante
 
-- Derniere etape terminee: etape 2, perimetre fonctionnel global.
-- Prochaine etape attendue apres validation: etape 3, definition des EPICS.
+- Derniere etape terminee: etape 3, definition des EPICS.
+- Prochaine etape attendue apres validation: etape 4, features et user stories associees.
 - Ne pas produire le backlog ni les sprints avant validation.
 - Arborescence initiale retenue: `docs/cadrage`, `docs/product`, `docs/agile`, `docs/testing`, `exports/jira`, `src`.
 - Les roles "enseignant", "evaluateur" et "etudiant testeur" sont des parties prenantes pedagogiques externes, pas des roles applicatifs Pedalio.
+- Identifiants EPICS retenus: `PED-EPIC-01` a `PED-EPIC-08`.
