@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { hashPassword, openDatabase, publicUser, verifyPassword } from './db.mjs';
+import { hashPassword, openDatabase, publicBike, publicUser, verifyPassword } from './db.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const publicDir = join(rootDir, 'src', 'public');
@@ -95,12 +95,73 @@ function requireAdmin(req, res) {
   return user;
 }
 
+function requireActiveUser(req, res) {
+  const user = requireUser(req, res);
+  if (!user) return null;
+  if (user.status === 'suspended') {
+    sendJson(res, 403, { error: 'Votre compte est suspendu. Les actions sensibles sont temporairement bloquees.' });
+    return null;
+  }
+  return user;
+}
+
 function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 }
 
 function cleanText(value) {
   return String(value || '').trim().replace(/\s+/g, ' ');
+}
+
+function bikeIdFromPath(pathname, suffix = '') {
+  const pattern = suffix
+    ? new RegExp(`^/api/bikes/(\\d+)${suffix}$`)
+    : /^\/api\/bikes\/(\d+)$/;
+  const match = pathname.match(pattern);
+  return match ? Number(match[1]) : null;
+}
+
+function photoPath(pathname) {
+  const match = pathname.match(/^\/api\/bikes\/(\d+)\/photos\/(\d+)$/);
+  return match ? { bikeId: Number(match[1]), photoId: Number(match[2]) } : null;
+}
+
+function validateBikePayload(body, { requirePickup = false } = {}) {
+  const payload = {
+    name: cleanText(body.name),
+    type: cleanText(body.type),
+    size: cleanText(body.size),
+    condition: cleanText(body.condition),
+    sector: cleanText(body.sector),
+    description: cleanText(body.description),
+    equipment: cleanText(body.equipment),
+    pickupLocation: cleanText(body.pickupLocation),
+    pickupInstructions: cleanText(body.pickupInstructions)
+  };
+  const errors = {};
+  for (const field of ['name', 'type', 'size', 'condition', 'sector']) {
+    if (!payload[field]) errors[field] = 'Champ obligatoire.';
+  }
+  if (requirePickup) {
+    if (!payload.pickupLocation) errors.pickupLocation = 'Le point de retrait est obligatoire avant publication.';
+    if (!payload.pickupInstructions) errors.pickupInstructions = 'Les consignes de retrait sont obligatoires avant publication.';
+  }
+  return { payload, errors };
+}
+
+function bikeWithPhotos(bike) {
+  if (!bike) return null;
+  const photos = db.prepare('SELECT * FROM bike_photos WHERE bike_id = ? ORDER BY id').all(bike.id);
+  return publicBike(bike, photos);
+}
+
+function ownerBike(userId, bikeId) {
+  return db.prepare('SELECT * FROM bikes WHERE id = ? AND owner_id = ?').get(bikeId, userId);
+}
+
+function bikeIsComplete(bike) {
+  return ['name', 'type', 'size', 'condition', 'sector', 'pickup_location', 'pickup_instructions']
+    .every((field) => cleanText(bike[field]));
 }
 
 async function handleApi(req, res, url) {
@@ -194,6 +255,173 @@ async function handleApi(req, res, url) {
       canBorrowBike: !blocked,
       reason: blocked ? 'Votre compte est suspendu. Les actions sensibles sont temporairement bloquees.' : null
     });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/bikes') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const bikes = db.prepare('SELECT * FROM bikes WHERE owner_id = ? ORDER BY updated_at DESC, id DESC')
+      .all(user.id)
+      .map(bikeWithPhotos);
+    return sendJson(res, 200, { bikes });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/bikes') {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const body = await readJson(req);
+    const { payload, errors } = validateBikePayload(body);
+    if (Object.keys(errors).length) return sendJson(res, 400, { errors });
+
+    const result = db.prepare(`
+      INSERT INTO bikes (owner_id, name, type, size, condition, sector, description, equipment, pickup_location, pickup_instructions)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      user.id,
+      payload.name,
+      payload.type,
+      payload.size,
+      payload.condition,
+      payload.sector,
+      payload.description || null,
+      payload.equipment || null,
+      payload.pickupLocation || null,
+      payload.pickupInstructions || null
+    );
+    const bike = db.prepare('SELECT * FROM bikes WHERE id = ?').get(result.lastInsertRowid);
+    return sendJson(res, 201, { bike: bikeWithPhotos(bike), message: 'Velo enregistre.' });
+  }
+
+  const bikeId = bikeIdFromPath(url.pathname);
+  if (req.method === 'PUT' && bikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, bikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status === 'borrowed') return sendJson(res, 409, { error: 'Un velo emprunte ne peut pas etre modifie.' });
+
+    const body = await readJson(req);
+    const { payload, errors } = validateBikePayload(body);
+    if (Object.keys(errors).length) return sendJson(res, 400, { errors });
+
+    const nextStatus = bike.status === 'available' && !payload.pickupLocation ? 'draft' : bike.status;
+    db.prepare(`
+      UPDATE bikes
+      SET name = ?, type = ?, size = ?, condition = ?, sector = ?, description = ?, equipment = ?,
+          pickup_location = ?, pickup_instructions = ?, status = ?
+      WHERE id = ? AND owner_id = ?
+    `).run(
+      payload.name,
+      payload.type,
+      payload.size,
+      payload.condition,
+      payload.sector,
+      payload.description || null,
+      payload.equipment || null,
+      payload.pickupLocation || null,
+      payload.pickupInstructions || null,
+      nextStatus,
+      bikeId,
+      user.id
+    );
+    const updated = ownerBike(user.id, bikeId);
+    return sendJson(res, 200, { bike: bikeWithPhotos(updated), message: 'Velo mis a jour.' });
+  }
+
+  const pickupBikeId = bikeIdFromPath(url.pathname, '/pickup');
+  if (req.method === 'PUT' && pickupBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, pickupBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    const body = await readJson(req);
+    const pickupLocation = cleanText(body.pickupLocation);
+    const pickupInstructions = cleanText(body.pickupInstructions);
+    const errors = {};
+    if (!pickupLocation) errors.pickupLocation = 'Le point de retrait est obligatoire.';
+    if (!pickupInstructions) errors.pickupInstructions = 'Les consignes de retrait sont obligatoires.';
+    if (Object.keys(errors).length) return sendJson(res, 400, { errors });
+    db.prepare('UPDATE bikes SET pickup_location = ?, pickup_instructions = ? WHERE id = ? AND owner_id = ?')
+      .run(pickupLocation, pickupInstructions, pickupBikeId, user.id);
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, pickupBikeId)), message: 'Point de retrait mis a jour.' });
+  }
+
+  const photosBikeId = bikeIdFromPath(url.pathname, '/photos');
+  if (req.method === 'POST' && photosBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, photosBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    const body = await readJson(req);
+    const dataUrl = String(body.dataUrl || '');
+    if (!/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) {
+      return sendJson(res, 400, { errors: { photo: 'Format image refuse. Utilisez PNG, JPG ou WebP.' } });
+    }
+    if (dataUrl.length > 1_600_000) {
+      return sendJson(res, 400, { errors: { photo: 'Image trop lourde.' } });
+    }
+    db.prepare('INSERT INTO bike_photos (bike_id, data_url) VALUES (?, ?)').run(photosBikeId, dataUrl);
+    return sendJson(res, 201, { bike: bikeWithPhotos(ownerBike(user.id, photosBikeId)), message: 'Photo ajoutee.' });
+  }
+
+  const photoIds = photoPath(url.pathname);
+  if (req.method === 'DELETE' && photoIds) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, photoIds.bikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    const result = db.prepare('DELETE FROM bike_photos WHERE id = ? AND bike_id = ?')
+      .run(photoIds.photoId, photoIds.bikeId);
+    if (!result.changes) return sendJson(res, 404, { error: 'Photo introuvable.' });
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, photoIds.bikeId)), message: 'Photo supprimee.' });
+  }
+
+  const publishBikeId = bikeIdFromPath(url.pathname, '/publish');
+  if (req.method === 'POST' && publishBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, publishBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status === 'borrowed') return sendJson(res, 409, { error: 'Un velo emprunte ne peut pas etre publie manuellement.' });
+    if (!bikeIsComplete(bike)) {
+      return sendJson(res, 400, { error: 'Completez la fiche et le point de retrait avant publication.' });
+    }
+    db.prepare("UPDATE bikes SET status = 'available' WHERE id = ? AND owner_id = ?").run(publishBikeId, user.id);
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, publishBikeId)), message: 'Velo publie.' });
+  }
+
+  const retireBikeId = bikeIdFromPath(url.pathname, '/retire');
+  if (req.method === 'POST' && retireBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, retireBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status === 'borrowed') return sendJson(res, 409, { error: 'Un velo emprunte ne peut pas etre retire.' });
+    db.prepare("UPDATE bikes SET status = 'retired' WHERE id = ? AND owner_id = ?").run(retireBikeId, user.id);
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, retireBikeId)), message: 'Velo retire du partage.' });
+  }
+
+  const maintenanceBikeId = bikeIdFromPath(url.pathname, '/maintenance');
+  if (req.method === 'POST' && maintenanceBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, maintenanceBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status !== 'available') return sendJson(res, 409, { error: 'Seul un velo disponible peut passer en maintenance.' });
+    db.prepare("UPDATE bikes SET status = 'maintenance' WHERE id = ? AND owner_id = ?").run(maintenanceBikeId, user.id);
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, maintenanceBikeId)), message: 'Velo place en maintenance.' });
+  }
+
+  const availableBikeId = bikeIdFromPath(url.pathname, '/available');
+  if (req.method === 'POST' && availableBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = ownerBike(user.id, availableBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status !== 'maintenance') return sendJson(res, 409, { error: 'Seul un velo en maintenance peut redevenir disponible par cette action.' });
+    if (!bikeIsComplete(bike)) return sendJson(res, 400, { error: 'Completez la fiche avant de rendre le velo disponible.' });
+    db.prepare("UPDATE bikes SET status = 'available' WHERE id = ? AND owner_id = ?").run(availableBikeId, user.id);
+    return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, availableBikeId)), message: 'Velo de nouveau disponible.' });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/users') {

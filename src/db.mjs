@@ -51,10 +51,41 @@ export function openDatabase({ reset = false } = {}) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS bikes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      size TEXT NOT NULL,
+      condition TEXT NOT NULL,
+      sector TEXT NOT NULL,
+      description TEXT,
+      equipment TEXT,
+      pickup_location TEXT,
+      pickup_instructions TEXT,
+      status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'available', 'maintenance', 'retired', 'suspended', 'borrowed')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS bike_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bike_id INTEGER NOT NULL REFERENCES bikes(id) ON DELETE CASCADE,
+      data_url TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TRIGGER IF NOT EXISTS users_updated_at
     AFTER UPDATE ON users
     BEGIN
       UPDATE users SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS bikes_updated_at
+    AFTER UPDATE ON bikes
+    BEGIN
+      UPDATE bikes SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
     END;
   `);
   seedAdmin(db);
@@ -82,5 +113,30 @@ export function publicUser(row) {
     role: row.role,
     status: row.status,
     createdAt: row.created_at
+  };
+}
+
+export function publicBike(row, photos = []) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    name: row.name,
+    type: row.type,
+    size: row.size,
+    condition: row.condition,
+    sector: row.sector,
+    description: row.description || '',
+    equipment: row.equipment || '',
+    pickupLocation: row.pickup_location || '',
+    pickupInstructions: row.pickup_instructions || '',
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    photos: photos.map((photo) => ({
+      id: photo.id,
+      dataUrl: photo.data_url,
+      createdAt: photo.created_at
+    }))
   };
 }

@@ -29,7 +29,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -189,17 +190,20 @@ button {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px 13px;
   background: #fbfcfb;
   color: var(--ink);
+  resize: vertical;
 }
 
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
   outline: 3px solid rgba(25, 103, 90, 0.18);
   border-color: var(--brand);
 }
@@ -230,6 +234,15 @@ button {
 
 .btn.secondary:hover {
   background: #dbe5e0;
+}
+
+.btn.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.btn.danger:hover {
+  background: #ffdeda;
 }
 
 .btn.ghost {
@@ -285,6 +298,27 @@ button {
   color: var(--danger);
 }
 
+.badge.status-draft {
+  background: #edf2ef;
+  color: #34524a;
+}
+
+.badge.status-available {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.badge.status-maintenance {
+  background: #fff3df;
+  color: #86520f;
+}
+
+.badge.status-retired,
+.badge.status-suspended {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 .kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -320,6 +354,116 @@ button {
   color: var(--muted);
   font-size: 12px;
   text-transform: uppercase;
+}
+
+.bike-list {
+  display: grid;
+  gap: 16px;
+}
+
+.bike-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfb;
+  padding: 16px;
+}
+
+.bike-card-main {
+  display: grid;
+  grid-template-columns: 152px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.bike-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #e9efec;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.bike-photo img,
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bike-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+
+.bike-title-row h4 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.bike-card p {
+  margin: 8px 0;
+}
+
+.warning-text {
+  color: #86520f;
+  font-weight: 700;
+}
+
+.photo-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 0;
+}
+
+.photo-thumb {
+  position: relative;
+  width: 78px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.icon-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(19, 36, 31, 0.78);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+
+.bike-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.file-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .auth-layout {
@@ -401,6 +545,10 @@ button {
   }
 
   .kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .bike-card-main {
     grid-template-columns: 1fr;
   }
 
