@@ -713,115 +713,115 @@ PED,Story,PED-US-051 Forcer la cloture d un emprunt bloque,"*Titre :* Forcer la 
 *Etant donne* une situation alternative ou invalide
 *Lorsque* la raison est absente
 *Alors* la cloture forcee est refusee",Medium,"pedalio,story,granulaire,test-manuel,ped-f-14",PED-EPIC-07,PED-US-051
-PED,Story,PED-US-052 Fournir des comptes de demonstration,"*Titre :* Fournir des comptes de demonstration
-*En tant que* equipe projet
-*Je veux* fournir des comptes de demonstration
-*Afin de* executer des tests manuels reproductibles
+PED,Story,PED-US-052 Ajouter une photo a un velo,"*Titre :* Ajouter une photo a un velo
+*En tant que* proprietaire
+*Je veux* ajouter une photo a la fiche de mon velo
+*Afin de* aider les membres a identifier le velo avant de l emprunter
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* les donnees de demo sont chargees
-*Alors* des comptes membre, admin et suspendu sont disponibles
+*Lorsque* le proprietaire ajoute une image valide depuis la fiche de son velo
+*Alors* la photo est associee au velo et visible sur la fiche
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* les donnees sont chargees une deuxieme fois
-*Alors* les comptes restent stables sans doublons inutiles",Medium,"pedalio,story,granulaire,test-manuel,ped-f-15",PED-EPIC-08,PED-US-052
-PED,Story,PED-US-053 Fournir des velos de demonstration,"*Titre :* Fournir des velos de demonstration
-*En tant que* equipe projet
-*Je veux* fournir des velos dans plusieurs statuts
-*Afin de* tester catalogue et emprunts
+*Lorsque* le fichier est absent, trop lourd ou dans un format refuse
+*Alors* l ajout est bloque avec un message explicite",High,"pedalio,story,granulaire,test-manuel,ped-f-03",PED-EPIC-02,PED-US-052
+PED,Story,PED-US-053 Supprimer une photo de velo,"*Titre :* Supprimer une photo de velo
+*En tant que* proprietaire
+*Je veux* supprimer une photo obsolete de mon velo
+*Afin de* garder une fiche fiable
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* les donnees de demo sont chargees
-*Alors* des velos disponibles, en maintenance, retires et suspendus existent
+*Lorsque* le proprietaire supprime une photo associee a son velo
+*Alors* la photo n apparait plus sur la fiche
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* un scenario de test utilise ces velos
-*Alors* les statuts attendus sont reproductibles",Medium,"pedalio,story,granulaire,test-manuel,ped-f-15",PED-EPIC-08,PED-US-053
-PED,Story,PED-US-054 Fournir des abonnements de demonstration,"*Titre :* Fournir des abonnements de demonstration
-*En tant que* equipe projet
-*Je veux* fournir des abonnements dans plusieurs etats
-*Afin de* tester l eligibilite payante
+*Lorsque* un autre membre tente de supprimer cette photo
+*Alors* l action est refusee",Medium,"pedalio,story,granulaire,test-manuel,ped-f-03",PED-EPIC-02,PED-US-053
+PED,Story,PED-US-054 Definir un point de retrait,"*Titre :* Definir un point de retrait
+*En tant que* proprietaire
+*Je veux* indiquer le point de retrait de mon velo
+*Afin de* faciliter la rencontre avec l emprunteur
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* les donnees de demo sont chargees
-*Alors* des abonnements actif, expire et refuse existent
+*Lorsque* le proprietaire renseigne un secteur et une consigne de retrait valides
+*Alors* le point de retrait est visible selon les regles de confidentialite
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* un test d emprunt utilise chaque etat
-*Alors* le resultat correspond au statut de l abonnement",Medium,"pedalio,story,granulaire,test-manuel,ped-f-15",PED-EPIC-08,PED-US-054
-PED,Story,PED-US-055 Afficher un message apres action,"*Titre :* Afficher un message apres action
-*En tant que* membre ou administrateur
-*Je veux* recevoir un message clair apres une action
-*Afin de* comprendre le resultat
-
-*Scenario 1 : cas nominal*
-*Etant donne* le contexte fonctionnel requis
-*Lorsque* une action reussit
-*Alors* un message de confirmation indique ce qui a change
-
-*Scenario 2 : variante ou refus*
-*Etant donne* une situation alternative ou invalide
-*Lorsque* une action est refusee
-*Alors* un message explique le motif sans modifier les donnees",Medium,"pedalio,story,granulaire,test-manuel,ped-f-16",PED-EPIC-08,PED-US-055
-PED,Story,PED-US-056 Consulter le journal admin,"*Titre :* Consulter le journal admin
-*En tant que* administrateur
-*Je veux* consulter les evenements importants
-*Afin de* auditer les changements d etat
-
-*Scenario 1 : cas nominal*
-*Etant donne* le contexte fonctionnel requis
-*Lorsque* l administrateur ouvre le journal
-*Alors* les emprunts, paiements, suspensions et resolutions sont visibles
-
-*Scenario 2 : variante ou refus*
-*Etant donne* une situation alternative ou invalide
-*Lorsque* un evenement contient une donnee sensible
-*Alors* la donnee sensible n est pas exposee",Medium,"pedalio,story,granulaire,test-manuel,ped-f-16",PED-EPIC-08,PED-US-056
-PED,Story,PED-US-057 Consulter son journal membre limite,"*Titre :* Consulter son journal membre limite
+*Lorsque* le proprietaire laisse la consigne obligatoire vide
+*Alors* la sauvegarde est refusee",High,"pedalio,story,granulaire,test-manuel,ped-f-04",PED-EPIC-02,PED-US-054
+PED,Story,PED-US-055 Consulter les conditions de pret,"*Titre :* Consulter les conditions de pret
 *En tant que* membre connecte
-*Je veux* voir les evenements qui me concernent
-*Afin de* comprendre mon activite
+*Je veux* voir les conditions de pret d un velo
+*Afin de* decider si ce velo me convient
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* le membre ouvre son journal
-*Alors* seuls ses velos, emprunts, paiements et incidents sont visibles
+*Lorsque* le membre ouvre une fiche velo avec des conditions renseignees
+*Alors* les conditions de retrait, retour et usage sont affichees
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* le membre tente de voir les evenements d autrui
-*Alors* l acces est refuse ou filtre",Medium,"pedalio,story,granulaire,test-manuel,ped-f-16",PED-EPIC-08,PED-US-057
-PED,Story,PED-US-058 Reinitialiser les donnees de demonstration,"*Titre :* Reinitialiser les donnees de demonstration
-*En tant que* equipe projet
-*Je veux* reinitialiser les donnees de test
-*Afin de* rejouer les memes scenarios
+*Lorsque* aucune condition particuliere n est renseignee
+*Alors* la fiche indique les informations minimales disponibles",Medium,"pedalio,story,granulaire,test-manuel,ped-f-06",PED-EPIC-03,PED-US-055
+PED,Story,PED-US-056 Confirmer la remise du velo,"*Titre :* Confirmer la remise du velo
+*En tant que* emprunteur
+*Je veux* confirmer que le velo m a bien ete remis
+*Afin de* demarrer l emprunt au bon moment
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* la reinitialisation est lancee
-*Alors* les comptes, velos, abonnements et incidents reviennent a un etat connu
+*Lorsque* l emprunteur confirme la remise d une demande acceptee
+*Alors* l emprunt devient actif et la date de debut est enregistree
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* des donnees de test avaient ete modifiees
-*Alors* elles sont remplacees par l etat de reference",Medium,"pedalio,story,granulaire,test-manuel,ped-f-15",PED-EPIC-08,PED-US-058
-PED,Story,PED-US-059 Tracer les liens stories vers tests,"*Titre :* Tracer les liens stories vers tests
-*En tant que* equipe projet
-*Je veux* documenter les liens entre stories et tests
-*Afin de* faciliter la tracabilite QAlity
+*Lorsque* la demande n est pas acceptee ou ne concerne pas ce membre
+*Alors* la confirmation est refusee",High,"pedalio,story,granulaire,test-manuel,ped-f-07",PED-EPIC-04,PED-US-056
+PED,Story,PED-US-057 Demander une prolongation d emprunt,"*Titre :* Demander une prolongation d emprunt
+*En tant que* emprunteur
+*Je veux* demander a prolonger mon emprunt
+*Afin de* garder le velo plus longtemps si possible
 
 *Scenario 1 : cas nominal*
 *Etant donne* le contexte fonctionnel requis
-*Lorsque* une story est importee dans Jira
-*Alors* son identifiant est utilisable dans les cas de test
+*Lorsque* l emprunteur demande une prolongation avant la date de retour prevue
+*Alors* la demande est enregistree et visible pour le proprietaire ou le service
 
 *Scenario 2 : variante ou refus*
 *Etant donne* une situation alternative ou invalide
-*Lorsque* un test manuel est cree
-*Alors* il reference la story Pedalio correspondante",Medium,"pedalio,story,granulaire,test-manuel,ped-f-16",PED-EPIC-08,PED-US-059
+*Lorsque* l emprunt est deja termine ou en incident
+*Alors* la prolongation est refusee",Medium,"pedalio,story,granulaire,test-manuel,ped-f-08",PED-EPIC-04,PED-US-057
+PED,Story,PED-US-058 Accepter ou refuser une prolongation,"*Titre :* Accepter ou refuser une prolongation
+*En tant que* proprietaire
+*Je veux* repondre a une demande de prolongation
+*Afin de* controler la disponibilite de mon velo
+
+*Scenario 1 : cas nominal*
+*Etant donne* le contexte fonctionnel requis
+*Lorsque* le proprietaire accepte une prolongation valide
+*Alors* la date de retour prevue est mise a jour
+
+*Scenario 2 : variante ou refus*
+*Etant donne* une situation alternative ou invalide
+*Lorsque* le proprietaire refuse la prolongation
+*Alors* la date de retour initiale reste appliquee",Medium,"pedalio,story,granulaire,test-manuel,ped-f-08",PED-EPIC-04,PED-US-058
+PED,Story,PED-US-059 Evaluer l etat du velo au retour,"*Titre :* Evaluer l etat du velo au retour
+*En tant que* emprunteur
+*Je veux* indiquer l etat du velo lors de la restitution
+*Afin de* signaler rapidement une anomalie
+
+*Scenario 1 : cas nominal*
+*Etant donne* le contexte fonctionnel requis
+*Lorsque* l emprunteur restitue le velo et selectionne un etat conforme
+*Alors* la restitution est terminee et le velo peut redevenir disponible
+
+*Scenario 2 : variante ou refus*
+*Etant donne* une situation alternative ou invalide
+*Lorsque* l emprunteur indique un probleme important
+*Alors* un incident est cree ou le velo reste bloque pour verification",High,"pedalio,story,granulaire,test-manuel,ped-f-08",PED-EPIC-04,PED-US-059
