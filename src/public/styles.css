@@ -454,6 +454,59 @@ button {
   margin-top: 14px;
 }
 
+.catalog-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.catalog-list {
+  display: grid;
+  gap: 10px;
+}
+
+.catalog-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #fbfcfb;
+  border-radius: 8px;
+  padding: 14px;
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+}
+
+.catalog-item:hover,
+.catalog-item.active {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(25, 103, 90, 0.12);
+}
+
+.catalog-item span {
+  font-weight: 850;
+}
+
+.catalog-item small {
+  color: var(--muted);
+}
+
+.catalog-detail-card {
+  display: grid;
+  gap: 12px;
+}
+
+.catalog-detail-card h4 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.bike-photo.detail {
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
 .file-btn {
   position: relative;
   overflow: hidden;
@@ -549,6 +602,10 @@ button {
   }
 
   .bike-card-main {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-filters {
     grid-template-columns: 1fr;
   }
 

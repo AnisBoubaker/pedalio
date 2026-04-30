@@ -1,6 +1,12 @@
 const state = {
   user: null,
   bikes: [],
+  catalog: [],
+  catalogFilters: {},
+  selectedCatalogBike: null,
+  selectedCatalogEligibility: null,
+  selectedCatalogUnavailableReason: null,
+  eligibility: null,
   editingBikeId: null,
   view: 'dashboard',
   authMode: 'login',
@@ -47,6 +53,8 @@ function titleForView() {
     dashboard: 'Tableau de bord',
     profile: 'Profil membre',
     bikes: 'Mes velos',
+    catalog: 'Catalogue',
+    eligibility: 'Eligibilite',
     actions: 'Actions sensibles',
     admin: 'Administration'
   }[state.view] || 'Pedalio';
@@ -57,6 +65,8 @@ function subtitleForView() {
     dashboard: 'Vue d ensemble de votre compte et de votre activite.',
     profile: 'Gardez vos informations de contact et votre secteur a jour.',
     bikes: 'Declarez, documentez et publiez vos velos partages.',
+    catalog: 'Trouvez un velo disponible selon vos besoins.',
+    eligibility: 'Comprenez votre acces gratuit ou payant aux emprunts.',
     actions: 'Consultez les operations disponibles pour votre compte.',
     admin: 'Vue protegee reservee aux administrateurs.'
   }[state.view] || '';
@@ -85,6 +95,11 @@ function render() {
     bindBikeForms();
     loadBikes();
   }
+  if (state.view === 'catalog') {
+    bindCatalog();
+    loadCatalog();
+  }
+  if (state.view === 'eligibility') loadEligibility();
   if (state.view === 'actions') loadActions();
   if (state.view === 'admin') loadAdmin();
 }
@@ -149,6 +164,8 @@ function shellTemplate() {
           ${navButton('dashboard', 'Tableau de bord')}
           ${navButton('profile', 'Profil')}
           ${navButton('bikes', 'Mes velos')}
+          ${navButton('catalog', 'Catalogue')}
+          ${navButton('eligibility', 'Eligibilite')}
           ${navButton('actions', 'Actions sensibles')}
           ${user.role === 'admin' ? navButton('admin', 'Administration') : ''}
         </nav>
@@ -177,6 +194,8 @@ function shellTemplate() {
 function contentTemplate() {
   if (state.view === 'profile') return profileTemplate();
   if (state.view === 'bikes') return bikesTemplate();
+  if (state.view === 'catalog') return catalogTemplate();
+  if (state.view === 'eligibility') return eligibilityTemplate();
   if (state.view === 'actions') return actionsTemplate();
   if (state.view === 'admin') return adminTemplate();
   return dashboardTemplate();
@@ -193,6 +212,7 @@ function dashboardTemplate() {
         <div class="actions">
           <button class="btn" data-view="profile">Modifier mon profil</button>
           <button class="btn secondary" data-view="bikes">Gerer mes velos</button>
+          <button class="btn secondary" data-view="catalog">Voir le catalogue</button>
         </div>
       </article>
       <article class="panel half">
@@ -208,6 +228,64 @@ function dashboardTemplate() {
         <p>Votre compte centralise vos informations, vos droits d acces et les controles qui protegent les operations sensibles de la plateforme.</p>
       </article>
     </section>
+  `;
+}
+
+function catalogTemplate() {
+  return `
+    <section class="grid">
+      <article class="panel">
+        <h3>Recherche</h3>
+        <form class="catalog-filters" id="catalog-filters">
+          ${selectTemplate('sector', 'Secteur', ['', ...sectors], state.catalogFilters.sector || '')}
+          ${selectTemplate('type', 'Type', ['', ...bikeTypes], state.catalogFilters.type || '')}
+          ${selectTemplate('size', 'Taille', ['', ...bikeSizes], state.catalogFilters.size || '')}
+          ${selectTemplate('condition', 'Etat', ['', ...bikeConditions], state.catalogFilters.condition || '')}
+          <div class="actions">
+            <button class="btn" type="submit">Filtrer</button>
+            <button class="btn secondary" type="button" id="reset-catalog-filters">Reinitialiser</button>
+          </div>
+        </form>
+      </article>
+      <article class="panel half">
+        <h3>Velos disponibles</h3>
+        <div id="catalog-list">Chargement...</div>
+      </article>
+      <article class="panel half">
+        <h3>Fiche velo</h3>
+        <div id="catalog-detail">${state.selectedCatalogBike ? catalogDetailTemplate() : '<p class="muted">Selectionnez un velo pour consulter sa fiche.</p>'}</div>
+      </article>
+    </section>
+  `;
+}
+
+function eligibilityTemplate() {
+  const eligibility = state.eligibility;
+  return `
+    <section class="grid">
+      <article class="panel half">
+        <h3>Votre admissibilite</h3>
+        <div id="eligibility-summary">
+          ${eligibility ? eligibilitySummaryTemplate(eligibility) : '<p>Chargement...</p>'}
+        </div>
+      </article>
+      <article class="panel half">
+        <h3>Regle d acces</h3>
+        <p>Un membre peut demander un emprunt s il met au moins un velo disponible a disposition ou s il possede un abonnement actif.</p>
+        <p class="muted">Les velos retires, suspendus ou en maintenance ne comptent pas pour l acces gratuit.</p>
+      </article>
+    </section>
+  `;
+}
+
+function eligibilitySummaryTemplate(eligibility) {
+  return `
+    <div class="kpis">
+      <div class="kpi"><strong>${eligibility.canBorrow ? 'Oui' : 'Non'}</strong><span>emprunt autorise</span></div>
+      <div class="kpi"><strong>${eligibility.availableBikeCount}</strong><span>velos disponibles</span></div>
+      <div class="kpi"><strong>${eligibility.activeSubscription ? 'Actif' : 'Aucun'}</strong><span>abonnement</span></div>
+    </div>
+    <p>${escapeHtml(eligibility.reason)}</p>
   `;
 }
 
@@ -302,7 +380,7 @@ function actionsTemplate() {
       <article class="panel half">
         <h3>Demander un emprunt</h3>
         <p>Demandez l acces a un velo disponible lorsque votre statut de membre le permet.</p>
-        <button class="btn" id="borrow-bike-action">Demander un emprunt</button>
+        <button class="btn" id="borrow-bike-action" data-go-catalog="true">Demander un emprunt</button>
       </article>
     </section>
   `;
@@ -341,11 +419,12 @@ function fieldTemplate(name, label, type, value, placeholder = '') {
 }
 
 function selectTemplate(name, label, options, value) {
+  const required = options.includes('') ? '' : 'required';
   return `
     <div class="field">
       <label for="${name}">${label}</label>
-      <select id="${name}" name="${name}" required>
-        ${options.map((option) => `<option value="${option}" ${option === value ? 'selected' : ''}>${option}</option>`).join('')}
+      <select id="${name}" name="${name}" ${required}>
+        ${options.map((option) => `<option value="${option}" ${option === value ? 'selected' : ''}>${option || 'Tous'}</option>`).join('')}
       </select>
     </div>
   `;
@@ -450,6 +529,25 @@ function bindBikeForms() {
   });
 }
 
+function bindCatalog() {
+  document.querySelector('#catalog-filters')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+    state.catalogFilters = Object.fromEntries(Object.entries(data).filter(([, value]) => value));
+    state.selectedCatalogBike = null;
+    state.selectedCatalogEligibility = null;
+    state.selectedCatalogUnavailableReason = null;
+    loadCatalog();
+  });
+  document.querySelector('#reset-catalog-filters')?.addEventListener('click', () => {
+    state.catalogFilters = {};
+    state.selectedCatalogBike = null;
+    state.selectedCatalogEligibility = null;
+    state.selectedCatalogUnavailableReason = null;
+    render();
+  });
+}
+
 async function loadBikes() {
   try {
     await refreshBikes();
@@ -485,6 +583,103 @@ function renderBikeList() {
     </div>
   `;
   bindBikeActions();
+}
+
+async function loadCatalog() {
+  try {
+    const params = new URLSearchParams(state.catalogFilters);
+    const { bikes } = await api(`/api/catalog${params.toString() ? `?${params}` : ''}`);
+    state.catalog = bikes;
+    renderCatalogList();
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function renderCatalogList() {
+  const target = document.querySelector('#catalog-list');
+  if (!target) return;
+  if (!state.catalog.length) {
+    target.innerHTML = '<p class="muted">Aucun velo disponible ne correspond aux criteres.</p>';
+    return;
+  }
+  target.innerHTML = `
+    <div class="catalog-list">
+      ${state.catalog.map((bike) => `
+        <button class="catalog-item ${state.selectedCatalogBike?.id === bike.id ? 'active' : ''}" data-catalog-bike="${bike.id}">
+          <span>${escapeHtml(bike.name)}</span>
+          <small>${escapeHtml(bike.type)} · ${escapeHtml(bike.size)} · ${escapeHtml(bike.sector)}</small>
+        </button>
+      `).join('')}
+    </div>
+  `;
+  document.querySelectorAll('[data-catalog-bike]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      await selectCatalogBike(Number(button.dataset.catalogBike));
+    });
+  });
+}
+
+async function selectCatalogBike(id) {
+  try {
+    const result = await api(`/api/catalog/${id}`);
+    state.selectedCatalogBike = result.bike;
+    state.selectedCatalogEligibility = result.eligibility;
+    state.selectedCatalogUnavailableReason = result.unavailableReason;
+    const target = document.querySelector('#catalog-detail');
+    if (target) target.innerHTML = catalogDetailTemplate();
+    renderCatalogList();
+    bindCatalogDetail();
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function catalogDetailTemplate() {
+  const bike = state.selectedCatalogBike;
+  if (!bike) return '<p class="muted">Selectionnez un velo pour consulter sa fiche.</p>';
+  const eligibility = state.selectedCatalogEligibility;
+  const unavailableReason = state.selectedCatalogUnavailableReason;
+  const canAsk = bike.status === 'available' && bike.ownerId !== state.user.id && eligibility?.canBorrow && !unavailableReason;
+  return `
+    <div class="catalog-detail-card">
+      <div class="bike-photo detail ${bike.photos[0] ? '' : 'empty'}">
+        ${bike.photos[0] ? `<img src="${bike.photos[0].dataUrl}" alt="">` : '<span>Photo</span>'}
+      </div>
+      <h4>${escapeHtml(bike.name)}</h4>
+      <p>${escapeHtml(bike.type)} · ${escapeHtml(bike.size)} · ${escapeHtml(bike.condition)} · ${escapeHtml(bike.sector)}</p>
+      <p>${escapeHtml(bike.description || 'Aucune description ajoutee.')}</p>
+      <p><strong>Proprietaire:</strong> ${escapeHtml(bike.ownerName || 'Membre Pedalio')}</p>
+      <p><strong>Point de retrait:</strong> ${escapeHtml(bike.pickupLocation || 'Non precise')}</p>
+      <p><strong>Conditions:</strong> ${escapeHtml(bike.pickupInstructions || 'Aucune condition particuliere indiquee.')}</p>
+      ${eligibility ? `<div class="message ${eligibility.canBorrow ? 'success' : 'error'}">${escapeHtml(unavailableReason || eligibility.reason)}</div>` : ''}
+      <button class="btn" id="check-borrow" ${canAsk ? '' : 'disabled'}>Verifier la demande d emprunt</button>
+    </div>
+  `;
+}
+
+function bindCatalogDetail() {
+  document.querySelector('#check-borrow')?.addEventListener('click', async () => {
+    try {
+      const result = await api(`/api/catalog/${state.selectedCatalogBike.id}/check-borrow`, { method: 'POST' });
+      setMessage('success', result.message);
+      await selectCatalogBike(state.selectedCatalogBike.id);
+    } catch (error) {
+      setMessage('error', error.message);
+      if (state.selectedCatalogBike) await selectCatalogBike(state.selectedCatalogBike.id);
+    }
+  });
+}
+
+async function loadEligibility() {
+  try {
+    const { eligibility } = await api('/api/eligibility');
+    state.eligibility = eligibility;
+    const target = document.querySelector('#eligibility-summary');
+    if (target) target.innerHTML = eligibilitySummaryTemplate(eligibility);
+  } catch (error) {
+    setMessage('error', error.message);
+  }
 }
 
 function bikeCardTemplate(bike) {
@@ -609,6 +804,12 @@ async function loadActions() {
       button.addEventListener('click', () => {
         if (button.dataset.goBikes && !actions.reason) {
           state.view = 'bikes';
+          state.message = null;
+          render();
+          return;
+        }
+        if (button.dataset.goCatalog && !actions.reason) {
+          state.view = 'catalog';
           state.message = null;
           render();
           return;

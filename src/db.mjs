@@ -76,6 +76,15 @@ export function openDatabase({ reset = false } = {}) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'failed', 'cancelled')),
+      starts_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      ends_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TRIGGER IF NOT EXISTS users_updated_at
     AFTER UPDATE ON users
     BEGIN
@@ -121,6 +130,7 @@ export function publicBike(row, photos = []) {
   return {
     id: row.id,
     ownerId: row.owner_id,
+    ownerName: row.owner_name || '',
     name: row.name,
     type: row.type,
     size: row.size,

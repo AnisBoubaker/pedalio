@@ -155,6 +155,34 @@ function bikeWithPhotos(bike) {
   return publicBike(bike, photos);
 }
 
+function eligibilityForUser(userId) {
+  const availableBikeCount = db.prepare(`
+    SELECT COUNT(*) AS count
+    FROM bikes
+    WHERE owner_id = ? AND status = 'available'
+  `).get(userId).count;
+  const activeSubscription = db.prepare(`
+    SELECT id
+    FROM subscriptions
+    WHERE user_id = ?
+      AND status = 'active'
+      AND datetime(ends_at) > datetime('now')
+    LIMIT 1
+  `).get(userId);
+  const canBorrow = availableBikeCount > 0 || Boolean(activeSubscription);
+  return {
+    canBorrow,
+    freeEligible: availableBikeCount > 0,
+    availableBikeCount,
+    activeSubscription: Boolean(activeSubscription),
+    reason: canBorrow
+      ? availableBikeCount > 0
+        ? `Vous etes admissible gratuitement grace a ${availableBikeCount} velo${availableBikeCount > 1 ? 's' : ''} disponible${availableBikeCount > 1 ? 's' : ''}.`
+        : 'Votre abonnement actif vous permet de demander un emprunt.'
+      : 'Vous devez publier au moins un velo disponible ou disposer d un abonnement actif pour demander un emprunt.'
+  };
+}
+
 function ownerBike(userId, bikeId) {
   return db.prepare('SELECT * FROM bikes WHERE id = ? AND owner_id = ?').get(bikeId, userId);
 }
@@ -257,6 +285,12 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/eligibility') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    return sendJson(res, 200, { eligibility: eligibilityForUser(user.id) });
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/bikes') {
     const user = requireUser(req, res);
     if (!user) return;
@@ -264,6 +298,72 @@ async function handleApi(req, res, url) {
       .all(user.id)
       .map(bikeWithPhotos);
     return sendJson(res, 200, { bikes });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/catalog') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const filters = {
+      sector: cleanText(url.searchParams.get('sector')),
+      type: cleanText(url.searchParams.get('type')),
+      size: cleanText(url.searchParams.get('size')),
+      condition: cleanText(url.searchParams.get('condition'))
+    };
+    const where = ["b.status = 'available'"];
+    const params = [];
+    for (const [field, value] of Object.entries(filters)) {
+      if (!value) continue;
+      const column = field === 'condition' ? 'condition' : field;
+      where.push(`b.${column} = ?`);
+      params.push(value);
+    }
+    const bikes = db.prepare(`
+      SELECT b.*, u.display_name AS owner_name
+      FROM bikes b
+      JOIN users u ON u.id = b.owner_id
+      WHERE ${where.join(' AND ')}
+      ORDER BY b.updated_at DESC, b.id DESC
+    `).all(...params).map(bikeWithPhotos);
+    return sendJson(res, 200, { bikes, filters });
+  }
+
+  const catalogBikeId = bikeIdFromPath(url.pathname.replace('/api/catalog', '/api/bikes'));
+  if (req.method === 'GET' && url.pathname.startsWith('/api/catalog/') && catalogBikeId) {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const bike = db.prepare(`
+      SELECT b.*, u.display_name AS owner_name
+      FROM bikes b
+      JOIN users u ON u.id = b.owner_id
+      WHERE b.id = ?
+    `).get(catalogBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    const unavailableReason = bike.status !== 'available'
+      ? 'Ce velo n est plus disponible.'
+      : bike.owner_id === user.id
+        ? 'Vous ne pouvez pas demander l emprunt de votre propre velo.'
+        : null;
+    return sendJson(res, 200, {
+      bike: bikeWithPhotos(bike),
+      eligibility: eligibilityForUser(user.id),
+      unavailableReason
+    });
+  }
+
+  const checkBorrowBikeId = bikeIdFromPath(url.pathname.replace('/api/catalog', '/api/bikes'), '/check-borrow');
+  if (req.method === 'POST' && url.pathname.startsWith('/api/catalog/') && checkBorrowBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = db.prepare('SELECT * FROM bikes WHERE id = ?').get(checkBorrowBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status !== 'available') return sendJson(res, 409, { error: 'Ce velo n est plus disponible.' });
+    if (bike.owner_id === user.id) return sendJson(res, 409, { error: 'Vous ne pouvez pas demander l emprunt de votre propre velo.' });
+    const eligibility = eligibilityForUser(user.id);
+    if (!eligibility.canBorrow) return sendJson(res, 403, { error: eligibility.reason, eligibility });
+    return sendJson(res, 200, {
+      eligibility,
+      message: 'Ce velo est disponible et votre compte est admissible pour une demande d emprunt.'
+    });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/bikes') {
