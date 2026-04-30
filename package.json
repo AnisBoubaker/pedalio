@@ -1,0 +1,15 @@
+{
+  "name": "pedalio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Plateforme de partage de velos entre membres.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node src/server.mjs",
+    "reset-db": "node src/server.mjs --reset-db"
+  }
+}
