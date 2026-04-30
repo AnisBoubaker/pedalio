@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { hashPassword, openDatabase, publicBike, publicUser, verifyPassword } from './db.mjs';
+import { hashPassword, openDatabase, publicBike, publicBorrowing, publicSubscription, publicUser, verifyPassword } from './db.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const publicDir = join(rootDir, 'src', 'public');
@@ -99,7 +99,7 @@ function requireActiveUser(req, res) {
   const user = requireUser(req, res);
   if (!user) return null;
   if (user.status === 'suspended') {
-    sendJson(res, 403, { error: 'Votre compte est suspendu. Les actions sensibles sont temporairement bloquees.' });
+    sendJson(res, 403, { error: 'Votre compte est suspendu. Les emprunts et la publication de velos sont temporairement bloques.' });
     return null;
   }
   return user;
@@ -181,6 +181,47 @@ function eligibilityForUser(userId) {
         : 'Votre abonnement actif vous permet de demander un emprunt.'
       : 'Vous devez publier au moins un velo disponible ou disposer d un abonnement actif pour demander un emprunt.'
   };
+}
+
+function subscriptionForUser(userId) {
+  return db.prepare(`
+    SELECT *
+    FROM subscriptions
+    WHERE user_id = ?
+    ORDER BY created_at DESC, id DESC
+    LIMIT 1
+  `).get(userId);
+}
+
+function activeBorrowingForUser(userId) {
+  return db.prepare(`
+    SELECT id
+    FROM borrowings
+    WHERE borrower_id = ? AND status = 'active'
+    LIMIT 1
+  `).get(userId);
+}
+
+function borrowingById(id) {
+  return db.prepare(`
+    SELECT br.*,
+           b.name AS bike_name,
+           borrower.display_name AS borrower_name,
+           owner.display_name AS owner_name
+    FROM borrowings br
+    JOIN bikes b ON b.id = br.bike_id
+    JOIN users borrower ON borrower.id = br.borrower_id
+    JOIN users owner ON owner.id = br.owner_id
+    WHERE br.id = ?
+  `).get(id);
+}
+
+function borrowingIdFromPath(pathname, suffix = '') {
+  const pattern = suffix
+    ? new RegExp(`^/api/borrowings/(\\d+)${suffix}$`)
+    : /^\/api\/borrowings\/(\d+)$/;
+  const match = pathname.match(pattern);
+  return match ? Number(match[1]) : null;
 }
 
 function ownerBike(userId, bikeId) {
@@ -274,21 +315,58 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { user: publicUser(updated), message: 'Profil mis a jour.' });
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/member/actions') {
-    const user = requireUser(req, res);
-    if (!user) return;
-    const blocked = user.status === 'suspended';
-    return sendJson(res, 200, {
-      canCreateBike: !blocked,
-      canBorrowBike: !blocked,
-      reason: blocked ? 'Votre compte est suspendu. Les actions sensibles sont temporairement bloquees.' : null
-    });
-  }
-
   if (req.method === 'GET' && url.pathname === '/api/eligibility') {
     const user = requireUser(req, res);
     if (!user) return;
     return sendJson(res, 200, { eligibility: eligibilityForUser(user.id) });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/subscription') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    return sendJson(res, 200, { subscription: publicSubscription(subscriptionForUser(user.id)) });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/subscription/subscribe') {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const body = await readJson(req);
+    const outcome = cleanText(body.outcome) || 'success';
+    if (!['success', 'failed'].includes(outcome)) {
+      return sendJson(res, 400, { error: 'Resultat de paiement invalide.' });
+    }
+    const status = outcome === 'success' ? 'active' : 'failed';
+    const endsAt = outcome === 'success'
+      ? new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString()
+      : new Date().toISOString();
+    if (outcome === 'success') {
+      db.prepare("UPDATE subscriptions SET status = 'cancelled' WHERE user_id = ? AND status = 'active'").run(user.id);
+    }
+    const result = db.prepare(`
+      INSERT INTO subscriptions (user_id, status, ends_at)
+      VALUES (?, ?, ?)
+    `).run(user.id, status, endsAt);
+    const subscription = db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(result.lastInsertRowid);
+    return sendJson(res, outcome === 'success' ? 201 : 402, {
+      subscription: publicSubscription(subscription),
+      eligibility: eligibilityForUser(user.id),
+      message: outcome === 'success' ? 'Abonnement active.' : 'Paiement refuse. Aucun abonnement actif n a ete cree.'
+    });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/subscription/expire') {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const subscription = subscriptionForUser(user.id);
+    if (!subscription || subscription.status !== 'active') {
+      return sendJson(res, 409, { error: 'Aucun abonnement actif a expirer.' });
+    }
+    db.prepare("UPDATE subscriptions SET status = 'expired', ends_at = datetime('now', '-1 minute') WHERE id = ?").run(subscription.id);
+    return sendJson(res, 200, {
+      subscription: publicSubscription(subscriptionForUser(user.id)),
+      eligibility: eligibilityForUser(user.id),
+      message: 'Abonnement expire.'
+    });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/bikes') {
@@ -309,8 +387,8 @@ async function handleApi(req, res, url) {
       size: cleanText(url.searchParams.get('size')),
       condition: cleanText(url.searchParams.get('condition'))
     };
-    const where = ["b.status = 'available'"];
-    const params = [];
+    const where = ["b.status = 'available'", 'b.owner_id <> ?'];
+    const params = [user.id];
     for (const [field, value] of Object.entries(filters)) {
       if (!value) continue;
       const column = field === 'condition' ? 'condition' : field;
@@ -364,6 +442,100 @@ async function handleApi(req, res, url) {
       eligibility,
       message: 'Ce velo est disponible et votre compte est admissible pour une demande d emprunt.'
     });
+  }
+
+  const requestBorrowBikeId = bikeIdFromPath(url.pathname.replace('/api/catalog', '/api/bikes'), '/request-borrow');
+  if (req.method === 'POST' && url.pathname.startsWith('/api/catalog/') && requestBorrowBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const bike = db.prepare('SELECT * FROM bikes WHERE id = ?').get(requestBorrowBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.status !== 'available') return sendJson(res, 409, { error: 'Ce velo n est plus disponible.' });
+    if (bike.owner_id === user.id) return sendJson(res, 409, { error: 'Vous ne pouvez pas demander l emprunt de votre propre velo.' });
+    if (activeBorrowingForUser(user.id)) return sendJson(res, 409, { error: 'Vous avez deja un emprunt actif.' });
+    const existingRequest = db.prepare(`
+      SELECT id
+      FROM borrowings
+      WHERE bike_id = ? AND borrower_id = ? AND status = 'requested'
+      LIMIT 1
+    `).get(bike.id, user.id);
+    if (existingRequest) return sendJson(res, 409, { error: 'Une demande est deja en attente pour ce velo.' });
+    const eligibility = eligibilityForUser(user.id);
+    if (!eligibility.canBorrow) return sendJson(res, 403, { error: eligibility.reason, eligibility });
+    const result = db.prepare(`
+      INSERT INTO borrowings (bike_id, borrower_id, owner_id, due_at)
+      VALUES (?, ?, ?, datetime('now', '+7 days'))
+    `).run(bike.id, user.id, bike.owner_id);
+    const borrowing = borrowingById(result.lastInsertRowid);
+    return sendJson(res, 201, {
+      borrowing: publicBorrowing(borrowing),
+      message: 'Demande d emprunt creee.'
+    });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/borrowings') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const rows = db.prepare(`
+      SELECT br.*,
+             b.name AS bike_name,
+             borrower.display_name AS borrower_name,
+             owner.display_name AS owner_name
+      FROM borrowings br
+      JOIN bikes b ON b.id = br.bike_id
+      JOIN users borrower ON borrower.id = br.borrower_id
+      JOIN users owner ON owner.id = br.owner_id
+      WHERE br.borrower_id = ? OR br.owner_id = ?
+      ORDER BY br.updated_at DESC, br.id DESC
+    `).all(user.id, user.id);
+    return sendJson(res, 200, { borrowings: rows.map(publicBorrowing) });
+  }
+
+  const cancelBorrowingId = borrowingIdFromPath(url.pathname, '/cancel');
+  if (req.method === 'POST' && cancelBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(cancelBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Demande introuvable.' });
+    if (borrowing.borrower_id !== user.id) return sendJson(res, 403, { error: 'Seul le demandeur peut annuler cette demande.' });
+    if (borrowing.status !== 'requested') return sendJson(res, 409, { error: 'Seule une demande non active peut etre annulee.' });
+    db.prepare("UPDATE borrowings SET status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP WHERE id = ?").run(cancelBorrowingId);
+    return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(cancelBorrowingId)), message: 'Demande annulee.' });
+  }
+
+  const activateBorrowingId = borrowingIdFromPath(url.pathname, '/activate');
+  if (req.method === 'POST' && activateBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(activateBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Demande introuvable.' });
+    if (borrowing.owner_id !== user.id && user.role !== 'admin') return sendJson(res, 403, { error: 'Seul le proprietaire ou un administrateur peut activer cette demande.' });
+    if (borrowing.status !== 'requested') return sendJson(res, 409, { error: 'Seule une demande en attente peut etre activee.' });
+    const bike = db.prepare('SELECT * FROM bikes WHERE id = ?').get(borrowing.bike_id);
+    if (!bike || bike.status !== 'available') return sendJson(res, 409, { error: 'Ce velo n est plus disponible.' });
+    if (activeBorrowingForUser(borrowing.borrower_id)) return sendJson(res, 409, { error: 'Cet emprunteur a deja un emprunt actif.' });
+    db.exec('BEGIN');
+    try {
+      db.prepare("UPDATE borrowings SET status = 'active', activated_at = CURRENT_TIMESTAMP WHERE id = ?").run(activateBorrowingId);
+      db.prepare("UPDATE bikes SET status = 'borrowed' WHERE id = ?").run(borrowing.bike_id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(activateBorrowingId)), message: 'Emprunt active.' });
+  }
+
+  const handoverBorrowingId = borrowingIdFromPath(url.pathname, '/confirm-handover');
+  if (req.method === 'POST' && handoverBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(handoverBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.borrower_id !== user.id) return sendJson(res, 403, { error: 'Seul l emprunteur peut confirmer la remise.' });
+    if (borrowing.status !== 'active') return sendJson(res, 409, { error: 'La remise ne peut etre confirmee que pour un emprunt actif.' });
+    db.prepare('UPDATE borrowings SET handover_confirmed_at = CURRENT_TIMESTAMP WHERE id = ?').run(handoverBorrowingId);
+    return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(handoverBorrowingId)), message: 'Remise du velo confirmee.' });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/bikes') {

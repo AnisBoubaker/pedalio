@@ -85,6 +85,22 @@ export function openDatabase({ reset = false } = {}) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS borrowings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bike_id INTEGER NOT NULL REFERENCES bikes(id) ON DELETE CASCADE,
+      borrower_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'requested'
+        CHECK (status IN ('requested', 'cancelled', 'active', 'completed')),
+      requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      cancelled_at TEXT,
+      activated_at TEXT,
+      handover_confirmed_at TEXT,
+      due_at TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TRIGGER IF NOT EXISTS users_updated_at
     AFTER UPDATE ON users
     BEGIN
@@ -95,6 +111,12 @@ export function openDatabase({ reset = false } = {}) {
     AFTER UPDATE ON bikes
     BEGIN
       UPDATE bikes SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS borrowings_updated_at
+    AFTER UPDATE ON borrowings
+    BEGIN
+      UPDATE borrowings SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
     END;
   `);
   seedAdmin(db);
@@ -148,5 +170,37 @@ export function publicBike(row, photos = []) {
       dataUrl: photo.data_url,
       createdAt: photo.created_at
     }))
+  };
+}
+
+export function publicSubscription(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userId: row.user_id,
+    status: row.status,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    createdAt: row.created_at
+  };
+}
+
+export function publicBorrowing(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    bikeName: row.bike_name || '',
+    borrowerId: row.borrower_id,
+    borrowerName: row.borrower_name || '',
+    ownerId: row.owner_id,
+    ownerName: row.owner_name || '',
+    status: row.status,
+    requestedAt: row.requested_at,
+    cancelledAt: row.cancelled_at || '',
+    activatedAt: row.activated_at || '',
+    handoverConfirmedAt: row.handover_confirmed_at || '',
+    dueAt: row.due_at || '',
+    createdAt: row.created_at
   };
 }

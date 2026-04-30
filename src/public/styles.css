@@ -308,15 +308,30 @@ button {
   color: var(--ok);
 }
 
+.badge.status-active,
+.badge.status-requested {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
 .badge.status-maintenance {
   background: #fff3df;
   color: #86520f;
 }
 
 .badge.status-retired,
-.badge.status-suspended {
+.badge.status-suspended,
+.badge.status-expired,
+.badge.status-failed,
+.badge.status-cancelled {
   background: var(--danger-bg);
   color: var(--danger);
+}
+
+.badge.status-borrowed,
+.badge.status-completed {
+  background: #e8efec;
+  color: var(--ink);
 }
 
 .kpis {
@@ -417,6 +432,11 @@ button {
   font-weight: 700;
 }
 
+.success-text {
+  color: var(--ok);
+  font-weight: 700;
+}
+
 .photo-strip {
   display: flex;
   gap: 10px;
@@ -500,6 +520,33 @@ button {
 .catalog-detail-card h4 {
   margin: 0;
   font-size: 22px;
+}
+
+.subscription-card,
+.borrowing-list {
+  display: grid;
+  gap: 14px;
+}
+
+.subscription-card {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.borrowing-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfb;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.borrowing-card h4,
+.subscription-card p {
+  margin: 0 0 8px;
 }
 
 .bike-photo.detail {
@@ -606,6 +653,11 @@ button {
   }
 
   .catalog-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-card,
+  .borrowing-card {
     grid-template-columns: 1fr;
   }
 

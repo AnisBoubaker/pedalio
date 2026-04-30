@@ -7,6 +7,8 @@ const state = {
   selectedCatalogEligibility: null,
   selectedCatalogUnavailableReason: null,
   eligibility: null,
+  subscription: null,
+  borrowings: [],
   editingBikeId: null,
   view: 'dashboard',
   authMode: 'login',
@@ -24,6 +26,18 @@ const statusLabels = {
   retired: 'Retire',
   suspended: 'Suspendu',
   borrowed: 'Emprunte'
+};
+const subscriptionLabels = {
+  active: 'Actif',
+  expired: 'Expire',
+  failed: 'Refuse',
+  cancelled: 'Remplace'
+};
+const borrowingLabels = {
+  requested: 'En attente',
+  cancelled: 'Annulee',
+  active: 'Active',
+  completed: 'Terminee'
 };
 
 const app = document.querySelector('#app');
@@ -55,7 +69,7 @@ function titleForView() {
     bikes: 'Mes velos',
     catalog: 'Catalogue',
     eligibility: 'Eligibilite',
-    actions: 'Actions sensibles',
+    borrowings: 'Emprunts',
     admin: 'Administration'
   }[state.view] || 'Pedalio';
 }
@@ -67,7 +81,7 @@ function subtitleForView() {
     bikes: 'Declarez, documentez et publiez vos velos partages.',
     catalog: 'Trouvez un velo disponible selon vos besoins.',
     eligibility: 'Comprenez votre acces gratuit ou payant aux emprunts.',
-    actions: 'Consultez les operations disponibles pour votre compte.',
+    borrowings: 'Suivez vos demandes, vos remises et les velos en circulation.',
     admin: 'Vue protegee reservee aux administrateurs.'
   }[state.view] || '';
 }
@@ -99,8 +113,11 @@ function render() {
     bindCatalog();
     loadCatalog();
   }
-  if (state.view === 'eligibility') loadEligibility();
-  if (state.view === 'actions') loadActions();
+  if (state.view === 'eligibility') {
+    loadEligibility();
+    loadSubscription();
+  }
+  if (state.view === 'borrowings') loadBorrowings();
   if (state.view === 'admin') loadAdmin();
 }
 
@@ -166,7 +183,7 @@ function shellTemplate() {
           ${navButton('bikes', 'Mes velos')}
           ${navButton('catalog', 'Catalogue')}
           ${navButton('eligibility', 'Eligibilite')}
-          ${navButton('actions', 'Actions sensibles')}
+          ${navButton('borrowings', 'Emprunts')}
           ${user.role === 'admin' ? navButton('admin', 'Administration') : ''}
         </nav>
         <div class="user-chip">
@@ -196,7 +213,7 @@ function contentTemplate() {
   if (state.view === 'bikes') return bikesTemplate();
   if (state.view === 'catalog') return catalogTemplate();
   if (state.view === 'eligibility') return eligibilityTemplate();
-  if (state.view === 'actions') return actionsTemplate();
+  if (state.view === 'borrowings') return borrowingsTemplate();
   if (state.view === 'admin') return adminTemplate();
   return dashboardTemplate();
 }
@@ -208,7 +225,7 @@ function dashboardTemplate() {
     <section class="grid">
       <article class="panel half">
         <h3>Etat du compte</h3>
-        <p>${suspended ? 'Votre compte est suspendu. Les actions sensibles sont bloquees, mais votre profil reste consultable.' : 'Votre compte est actif. Vous pouvez utiliser les services membres disponibles.'}</p>
+        <p>${suspended ? 'Votre compte est suspendu. Les emprunts et la publication de velos sont temporairement bloques, mais votre profil reste consultable.' : 'Votre compte est actif. Vous pouvez utiliser les services membres disponibles.'}</p>
         <div class="actions">
           <button class="btn" data-view="profile">Modifier mon profil</button>
           <button class="btn secondary" data-view="bikes">Gerer mes velos</button>
@@ -225,7 +242,7 @@ function dashboardTemplate() {
       </article>
       <article class="panel">
         <h3>Compte et securite</h3>
-        <p>Votre compte centralise vos informations, vos droits d acces et les controles qui protegent les operations sensibles de la plateforme.</p>
+        <p>Votre compte centralise vos informations, vos droits d acces et les controles qui protegent les emprunts et la publication de velos.</p>
       </article>
     </section>
   `;
@@ -274,6 +291,12 @@ function eligibilityTemplate() {
         <p>Un membre peut demander un emprunt s il met au moins un velo disponible a disposition ou s il possede un abonnement actif.</p>
         <p class="muted">Les velos retires, suspendus ou en maintenance ne comptent pas pour l acces gratuit.</p>
       </article>
+      <article class="panel">
+        <h3>Abonnement</h3>
+        <div id="subscription-summary">
+          ${state.subscription ? subscriptionTemplate(state.subscription) : '<p>Chargement...</p>'}
+        </div>
+      </article>
     </section>
   `;
 }
@@ -286,6 +309,48 @@ function eligibilitySummaryTemplate(eligibility) {
       <div class="kpi"><strong>${eligibility.activeSubscription ? 'Actif' : 'Aucun'}</strong><span>abonnement</span></div>
     </div>
     <p>${escapeHtml(eligibility.reason)}</p>
+  `;
+}
+
+function subscriptionTemplate(subscription) {
+  if (!subscription) {
+    return `
+      <div class="subscription-card">
+        <div>
+          <p class="muted">Aucun abonnement actif pour ce compte.</p>
+          <p>Vous pouvez activer un abonnement pour demander un emprunt sans publier de velo.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" data-subscribe="success">Activer un abonnement</button>
+          <button class="btn secondary" data-subscribe="failed">Valider un paiement refuse</button>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="subscription-card">
+      <div>
+        <span class="badge status-${subscription.status}">${subscriptionLabels[subscription.status] || subscription.status}</span>
+        <p><strong>Fin de periode:</strong> ${formatDate(subscription.endsAt)}</p>
+        ${subscription.status === 'failed' ? '<p class="warning-text">Le paiement a ete refuse. Aucun acces payant n a ete ouvert.</p>' : ''}
+        ${subscription.status === 'active' ? '<p class="muted">Votre abonnement ouvre l acces aux demandes d emprunt.</p>' : '<p class="muted">Vous pouvez relancer une activation a tout moment.</p>'}
+      </div>
+      <div class="actions">
+        <button class="btn" data-subscribe="success">${subscription.status === 'active' ? 'Renouveler' : 'Activer un abonnement'}</button>
+        <button class="btn secondary" data-subscribe="failed">Valider un paiement refuse</button>
+      </div>
+    </div>
+  `;
+}
+
+function borrowingsTemplate() {
+  return `
+    <section class="grid">
+      <article class="panel">
+        <h3>Suivi des emprunts</h3>
+        <div id="borrowings-list">Chargement...</div>
+      </article>
+    </section>
   `;
 }
 
@@ -359,28 +424,7 @@ function profileTemplate() {
         <h3>Droits du compte</h3>
         <p><strong>Role:</strong> ${user.role === 'admin' ? 'Administrateur' : 'Membre standard'}</p>
         <p><strong>Statut:</strong> ${user.status === 'suspended' ? 'Suspendu' : 'Actif'}</p>
-        <p class="muted">L email doit rester unique. Les comptes suspendus perdent les droits sensibles sans perdre l acces a leurs informations de profil.</p>
-      </article>
-    </section>
-  `;
-}
-
-function actionsTemplate() {
-  return `
-    <section class="grid">
-      <div class="panel" id="actions-status">
-        <h3>Controle du compte</h3>
-        <p>Analyse des droits du compte...</p>
-      </div>
-      <article class="panel half">
-        <h3>Declarer un velo</h3>
-        <p>Ajoutez un velo a votre espace pour le rendre disponible a la communaute lorsque votre compte y est autorise.</p>
-        <button class="btn" id="create-bike-action" data-go-bikes="true">Declarer un velo</button>
-      </article>
-      <article class="panel half">
-        <h3>Demander un emprunt</h3>
-        <p>Demandez l acces a un velo disponible lorsque votre statut de membre le permet.</p>
-        <button class="btn" id="borrow-bike-action" data-go-catalog="true">Demander un emprunt</button>
+        <p class="muted">L email doit rester unique. Les comptes suspendus perdent temporairement l acces aux emprunts et a la publication de velos.</p>
       </article>
     </section>
   `;
@@ -653,7 +697,10 @@ function catalogDetailTemplate() {
       <p><strong>Point de retrait:</strong> ${escapeHtml(bike.pickupLocation || 'Non precise')}</p>
       <p><strong>Conditions:</strong> ${escapeHtml(bike.pickupInstructions || 'Aucune condition particuliere indiquee.')}</p>
       ${eligibility ? `<div class="message ${eligibility.canBorrow ? 'success' : 'error'}">${escapeHtml(unavailableReason || eligibility.reason)}</div>` : ''}
-      <button class="btn" id="check-borrow" ${canAsk ? '' : 'disabled'}>Verifier la demande d emprunt</button>
+      <div class="actions">
+        <button class="btn secondary" id="check-borrow" ${canAsk ? '' : 'disabled'}>Verifier l admissibilite</button>
+        <button class="btn" id="request-borrow" ${canAsk ? '' : 'disabled'}>Demander ce velo</button>
+      </div>
     </div>
   `;
 }
@@ -664,6 +711,17 @@ function bindCatalogDetail() {
       const result = await api(`/api/catalog/${state.selectedCatalogBike.id}/check-borrow`, { method: 'POST' });
       setMessage('success', result.message);
       await selectCatalogBike(state.selectedCatalogBike.id);
+    } catch (error) {
+      setMessage('error', error.message);
+      if (state.selectedCatalogBike) await selectCatalogBike(state.selectedCatalogBike.id);
+    }
+  });
+  document.querySelector('#request-borrow')?.addEventListener('click', async () => {
+    try {
+      const result = await api(`/api/catalog/${state.selectedCatalogBike.id}/request-borrow`, { method: 'POST' });
+      state.view = 'borrowings';
+      state.message = { type: 'success', text: result.message };
+      render();
     } catch (error) {
       setMessage('error', error.message);
       if (state.selectedCatalogBike) await selectCatalogBike(state.selectedCatalogBike.id);
@@ -680,6 +738,114 @@ async function loadEligibility() {
   } catch (error) {
     setMessage('error', error.message);
   }
+}
+
+async function loadSubscription() {
+  try {
+    const { subscription } = await api('/api/subscription');
+    state.subscription = subscription;
+    const target = document.querySelector('#subscription-summary');
+    if (target) {
+      target.innerHTML = subscriptionTemplate(subscription);
+      bindSubscriptionActions();
+    }
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function bindSubscriptionActions() {
+  document.querySelectorAll('[data-subscribe]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const result = await api('/api/subscription/subscribe', {
+          method: 'POST',
+          body: JSON.stringify({ outcome: button.dataset.subscribe })
+        });
+        state.subscription = result.subscription;
+        state.eligibility = result.eligibility;
+        const eligibilityTarget = document.querySelector('#eligibility-summary');
+        if (eligibilityTarget) eligibilityTarget.innerHTML = eligibilitySummaryTemplate(result.eligibility);
+        const subscriptionTarget = document.querySelector('#subscription-summary');
+        if (subscriptionTarget) {
+          subscriptionTarget.innerHTML = subscriptionTemplate(result.subscription);
+          bindSubscriptionActions();
+        }
+        state.message = { type: 'success', text: result.message };
+        render();
+      } catch (error) {
+        const subscription = error.payload?.subscription;
+        const eligibility = error.payload?.eligibility;
+        if (subscription) state.subscription = subscription;
+        if (eligibility) state.eligibility = eligibility;
+        state.message = { type: 'error', text: error.message };
+        render();
+      }
+    });
+  });
+}
+
+async function loadBorrowings() {
+  try {
+    const { borrowings } = await api('/api/borrowings');
+    state.borrowings = borrowings;
+    renderBorrowings();
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function renderBorrowings() {
+  const target = document.querySelector('#borrowings-list');
+  if (!target) return;
+  if (!state.borrowings.length) {
+    target.innerHTML = '<p class="muted">Aucun emprunt a afficher.</p>';
+    return;
+  }
+  target.innerHTML = `
+    <div class="borrowing-list">
+      ${state.borrowings.map(borrowingTemplate).join('')}
+    </div>
+  `;
+  bindBorrowingActions();
+}
+
+function borrowingTemplate(borrowing) {
+  const asBorrower = borrowing.borrowerId === state.user.id;
+  const asOwner = borrowing.ownerId === state.user.id;
+  return `
+    <article class="borrowing-card">
+      <div>
+        <div class="bike-title-row">
+          <h4>${escapeHtml(borrowing.bikeName)}</h4>
+          <span class="badge status-${borrowing.status}">${borrowingLabels[borrowing.status] || borrowing.status}</span>
+        </div>
+        <p>${asBorrower ? `Proprietaire: ${escapeHtml(borrowing.ownerName)}` : `Emprunteur: ${escapeHtml(borrowing.borrowerName)}`}</p>
+        <p class="muted">Demandee le ${formatDate(borrowing.requestedAt)}${borrowing.dueAt ? ` · Retour prevu le ${formatDate(borrowing.dueAt)}` : ''}</p>
+        ${borrowing.handoverConfirmedAt ? `<p class="success-text">Remise confirmee le ${formatDate(borrowing.handoverConfirmedAt)}.</p>` : ''}
+      </div>
+      <div class="actions">
+        ${asBorrower && borrowing.status === 'requested' ? `<button class="btn secondary" data-borrowing-command="cancel" data-borrowing-id="${borrowing.id}">Annuler la demande</button>` : ''}
+        ${(asOwner || state.user.role === 'admin') && borrowing.status === 'requested' ? `<button class="btn" data-borrowing-command="activate" data-borrowing-id="${borrowing.id}">Activer l emprunt</button>` : ''}
+        ${asBorrower && borrowing.status === 'active' && !borrowing.handoverConfirmedAt ? `<button class="btn" data-borrowing-command="confirm-handover" data-borrowing-id="${borrowing.id}">Confirmer la remise</button>` : ''}
+      </div>
+    </article>
+  `;
+}
+
+function bindBorrowingActions() {
+  document.querySelectorAll('[data-borrowing-command]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const result = await api(`/api/borrowings/${button.dataset.borrowingId}/${button.dataset.borrowingCommand}`, { method: 'POST' });
+        state.message = { type: 'success', text: result.message };
+        await loadBorrowings();
+        render();
+      } catch (error) {
+        setMessage('error', error.message);
+      }
+    });
+  });
 }
 
 function bikeCardTemplate(bike) {
@@ -788,40 +954,6 @@ function fileToDataUrl(file) {
   });
 }
 
-async function loadActions() {
-  try {
-    const actions = await api('/api/member/actions');
-    const status = document.querySelector('#actions-status');
-    if (status) {
-      status.innerHTML = actions.reason
-        ? `<h3>Compte suspendu</h3><p>${escapeHtml(actions.reason)}</p>`
-        : '<h3>Compte actif</h3><p>Les controles de droits autorisent les actions sensibles pour ce compte.</p>';
-    }
-    for (const id of ['create-bike-action', 'borrow-bike-action']) {
-      const button = document.querySelector(`#${id}`);
-      if (!button) continue;
-      button.disabled = !actions.canCreateBike || (id === 'borrow-bike-action' && !actions.canBorrowBike);
-      button.addEventListener('click', () => {
-        if (button.dataset.goBikes && !actions.reason) {
-          state.view = 'bikes';
-          state.message = null;
-          render();
-          return;
-        }
-        if (button.dataset.goCatalog && !actions.reason) {
-          state.view = 'catalog';
-          state.message = null;
-          render();
-          return;
-        }
-        setMessage(actions.reason ? 'error' : 'success', actions.reason || 'Action autorisee pour ce compte.');
-      });
-    }
-  } catch (error) {
-    setMessage('error', error.message);
-  }
-}
-
 async function loadAdmin() {
   if (state.user.role !== 'admin') return;
   try {
@@ -867,6 +999,19 @@ function escapeHtml(value) {
 
 function escapeAttr(value) {
   return escapeHtml(value);
+}
+
+function formatDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('fr-CA', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date);
 }
 
 init();
