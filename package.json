@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.mjs",
     "dev": "node src/server.mjs",
-    "reset-db": "node src/server.mjs --reset-db"
+    "reset-db": "node src/server.mjs --reset-db",
+    "seed": "node scripts/seed-sample-data.mjs"
   }
 }

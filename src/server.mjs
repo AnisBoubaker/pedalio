@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { hashPassword, openDatabase, publicBike, publicBorrowing, publicSubscription, publicUser, verifyPassword } from './db.mjs';
+import { hashPassword, openDatabase, publicBike, publicBorrowing, publicIncident, publicSubscription, publicUser, verifyPassword } from './db.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const publicDir = join(rootDir, 'src', 'public');
@@ -222,6 +222,53 @@ function borrowingIdFromPath(pathname, suffix = '') {
     : /^\/api\/borrowings\/(\d+)$/;
   const match = pathname.match(pattern);
   return match ? Number(match[1]) : null;
+}
+
+function incidentIdFromPath(pathname, suffix = '') {
+  const pattern = suffix
+    ? new RegExp(`^/api/incidents/(\\d+)${suffix}$`)
+    : /^\/api\/incidents\/(\d+)$/;
+  const match = pathname.match(pattern);
+  return match ? Number(match[1]) : null;
+}
+
+function incidentRowsForUser(user) {
+  const baseSelect = `
+    SELECT i.*,
+           b.name AS bike_name,
+           reporter.display_name AS reporter_name,
+           resolver.display_name AS resolved_by_name
+    FROM incidents i
+    LEFT JOIN bikes b ON b.id = i.bike_id
+    JOIN users reporter ON reporter.id = i.reporter_id
+    LEFT JOIN users resolver ON resolver.id = i.resolved_by
+  `;
+  if (user.role === 'admin') {
+    return db.prepare(`${baseSelect} ORDER BY i.status ASC, i.updated_at DESC, i.id DESC`).all();
+  }
+  return db.prepare(`
+    ${baseSelect}
+    LEFT JOIN borrowings br ON br.id = i.borrowing_id
+    WHERE i.reporter_id = ?
+       OR b.owner_id = ?
+       OR br.borrower_id = ?
+       OR br.owner_id = ?
+    ORDER BY i.status ASC, i.updated_at DESC, i.id DESC
+  `).all(user.id, user.id, user.id, user.id);
+}
+
+function incidentById(id) {
+  return db.prepare(`
+    SELECT i.*,
+           b.name AS bike_name,
+           reporter.display_name AS reporter_name,
+           resolver.display_name AS resolved_by_name
+    FROM incidents i
+    LEFT JOIN bikes b ON b.id = i.bike_id
+    JOIN users reporter ON reporter.id = i.reporter_id
+    LEFT JOIN users resolver ON resolver.id = i.resolved_by
+    WHERE i.id = ?
+  `).get(id);
 }
 
 function ownerBike(userId, bikeId) {
@@ -444,6 +491,26 @@ async function handleApi(req, res, url) {
     });
   }
 
+  const reportCatalogBikeId = bikeIdFromPath(url.pathname.replace('/api/catalog', '/api/bikes'), '/report-problem');
+  if (req.method === 'POST' && url.pathname.startsWith('/api/catalog/') && reportCatalogBikeId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const body = await readJson(req);
+    const description = cleanText(body.description);
+    if (!description) return sendJson(res, 400, { errors: { description: 'La description est obligatoire.' } });
+    const bike = db.prepare('SELECT * FROM bikes WHERE id = ?').get(reportCatalogBikeId);
+    if (!bike) return sendJson(res, 404, { error: 'Velo introuvable.' });
+    if (bike.owner_id === user.id) return sendJson(res, 409, { error: 'Utilisez votre espace velo pour modifier ou retirer votre propre velo.' });
+    const result = db.prepare(`
+      INSERT INTO incidents (bike_id, reporter_id, type, description)
+      VALUES (?, ?, 'bike', ?)
+    `).run(bike.id, user.id, description);
+    return sendJson(res, 201, {
+      incident: publicIncident(incidentById(result.lastInsertRowid)),
+      message: 'Signalement transmis.'
+    });
+  }
+
   const requestBorrowBikeId = bikeIdFromPath(url.pathname.replace('/api/catalog', '/api/bikes'), '/request-borrow');
   if (req.method === 'POST' && url.pathname.startsWith('/api/catalog/') && requestBorrowBikeId) {
     const user = requireActiveUser(req, res);
@@ -536,6 +603,117 @@ async function handleApi(req, res, url) {
     if (borrowing.status !== 'active') return sendJson(res, 409, { error: 'La remise ne peut etre confirmee que pour un emprunt actif.' });
     db.prepare('UPDATE borrowings SET handover_confirmed_at = CURRENT_TIMESTAMP WHERE id = ?').run(handoverBorrowingId);
     return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(handoverBorrowingId)), message: 'Remise du velo confirmee.' });
+  }
+
+  const extensionBorrowingId = borrowingIdFromPath(url.pathname, '/request-extension');
+  if (req.method === 'POST' && extensionBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(extensionBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.borrower_id !== user.id) return sendJson(res, 403, { error: 'Seul l emprunteur peut demander une prolongation.' });
+    if (borrowing.status !== 'active') return sendJson(res, 409, { error: 'La prolongation est disponible uniquement pour un emprunt actif.' });
+    if (borrowing.extension_status === 'requested') return sendJson(res, 409, { error: 'Une demande de prolongation est deja en attente.' });
+    const body = await readJson(req);
+    const reason = cleanText(body.reason) || 'Prolongation souhaitee.';
+    db.prepare(`
+      UPDATE borrowings
+      SET extension_status = 'requested',
+          extension_reason = ?,
+          extension_requested_at = CURRENT_TIMESTAMP,
+          extension_decided_at = NULL
+      WHERE id = ?
+    `).run(reason, extensionBorrowingId);
+    return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(extensionBorrowingId)), message: 'Demande de prolongation envoyee.' });
+  }
+
+  const extensionDecisionBorrowingId = borrowingIdFromPath(url.pathname, '/extension-decision');
+  if (req.method === 'POST' && extensionDecisionBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(extensionDecisionBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.owner_id !== user.id && user.role !== 'admin') return sendJson(res, 403, { error: 'Seul le proprietaire ou un administrateur peut repondre.' });
+    if (borrowing.status !== 'active' || borrowing.extension_status !== 'requested') {
+      return sendJson(res, 409, { error: 'Aucune demande de prolongation active pour cet emprunt.' });
+    }
+    const body = await readJson(req);
+    const decision = cleanText(body.decision);
+    if (!['accepted', 'refused'].includes(decision)) return sendJson(res, 400, { error: 'Decision invalide.' });
+    const dueUpdate = decision === 'accepted' ? ", due_at = datetime(due_at, '+3 days')" : '';
+    db.prepare(`
+      UPDATE borrowings
+      SET extension_status = ?,
+          extension_decided_at = CURRENT_TIMESTAMP
+          ${dueUpdate}
+      WHERE id = ?
+    `).run(decision, extensionDecisionBorrowingId);
+    return sendJson(res, 200, {
+      borrowing: publicBorrowing(borrowingById(extensionDecisionBorrowingId)),
+      message: decision === 'accepted' ? 'Prolongation acceptee.' : 'Prolongation refusee.'
+    });
+  }
+
+  const returnBorrowingId = borrowingIdFromPath(url.pathname, '/return');
+  if (req.method === 'POST' && returnBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(returnBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.borrower_id !== user.id && borrowing.owner_id !== user.id) return sendJson(res, 403, { error: 'Seuls les participants peuvent enregistrer le retour.' });
+    if (borrowing.status !== 'active') return sendJson(res, 409, { error: 'Seul un emprunt actif peut etre restitue.' });
+    const body = await readJson(req);
+    const returnCondition = cleanText(body.returnCondition);
+    const returnNotes = cleanText(body.returnNotes);
+    const incidentDescription = cleanText(body.incidentDescription);
+    if (!returnCondition) return sendJson(res, 400, { errors: { returnCondition: 'L etat du velo au retour est obligatoire.' } });
+    db.exec('BEGIN');
+    try {
+      db.prepare(`
+        UPDATE borrowings
+        SET status = 'completed',
+            returned_at = CURRENT_TIMESTAMP,
+            return_condition = ?,
+            return_notes = ?
+        WHERE id = ?
+      `).run(returnCondition, returnNotes || null, returnBorrowingId);
+      db.prepare("UPDATE bikes SET status = ? WHERE id = ?")
+        .run(incidentDescription ? 'maintenance' : 'available', borrowing.bike_id);
+      if (incidentDescription) {
+        db.prepare(`
+          INSERT INTO incidents (bike_id, borrowing_id, reporter_id, type, description)
+          VALUES (?, ?, ?, 'return', ?)
+        `).run(borrowing.bike_id, returnBorrowingId, user.id, incidentDescription);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    return sendJson(res, 200, {
+      borrowing: publicBorrowing(borrowingById(returnBorrowingId)),
+      message: incidentDescription ? 'Retour enregistre avec incident ouvert.' : 'Retour enregistre.'
+    });
+  }
+
+  const reportBorrowingId = borrowingIdFromPath(url.pathname, '/report-incident');
+  if (req.method === 'POST' && reportBorrowingId) {
+    const user = requireActiveUser(req, res);
+    if (!user) return;
+    const borrowing = borrowingById(reportBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.borrower_id !== user.id && borrowing.owner_id !== user.id) return sendJson(res, 403, { error: 'Seuls les participants peuvent signaler un incident.' });
+    const body = await readJson(req);
+    const description = cleanText(body.description);
+    if (!description) return sendJson(res, 400, { errors: { description: 'La description est obligatoire.' } });
+    const result = db.prepare(`
+      INSERT INTO incidents (bike_id, borrowing_id, reporter_id, type, description)
+      VALUES (?, ?, ?, 'borrowing', ?)
+    `).run(borrowing.bike_id, reportBorrowingId, user.id, description);
+    return sendJson(res, 201, {
+      incident: publicIncident(incidentById(result.lastInsertRowid)),
+      message: 'Incident signale.'
+    });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/bikes') {
@@ -694,6 +872,47 @@ async function handleApi(req, res, url) {
     if (!bikeIsComplete(bike)) return sendJson(res, 400, { error: 'Completez la fiche avant de rendre le velo disponible.' });
     db.prepare("UPDATE bikes SET status = 'available' WHERE id = ? AND owner_id = ?").run(availableBikeId, user.id);
     return sendJson(res, 200, { bike: bikeWithPhotos(ownerBike(user.id, availableBikeId)), message: 'Velo de nouveau disponible.' });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/incidents') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    return sendJson(res, 200, { incidents: incidentRowsForUser(user).map(publicIncident) });
+  }
+
+  const resolveIncidentId = incidentIdFromPath(url.pathname, '/resolve');
+  if (req.method === 'POST' && resolveIncidentId) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const incident = incidentById(resolveIncidentId);
+    if (!incident) return sendJson(res, 404, { error: 'Incident introuvable.' });
+    if (incident.status === 'resolved') return sendJson(res, 409, { error: 'Cet incident est deja resolu.' });
+    const body = await readJson(req);
+    const resolutionNote = cleanText(body.resolutionNote);
+    const suspendBike = Boolean(body.suspendBike);
+    if (!resolutionNote) return sendJson(res, 400, { errors: { resolutionNote: 'La note de resolution est obligatoire.' } });
+    db.exec('BEGIN');
+    try {
+      db.prepare(`
+        UPDATE incidents
+        SET status = 'resolved',
+            resolution_note = ?,
+            resolved_by = ?,
+            resolved_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(resolutionNote, admin.id, resolveIncidentId);
+      if (suspendBike && incident.bike_id) {
+        db.prepare("UPDATE bikes SET status = 'suspended' WHERE id = ? AND status <> 'borrowed'").run(incident.bike_id);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    return sendJson(res, 200, {
+      incident: publicIncident(incidentById(resolveIncidentId)),
+      message: suspendBike ? 'Incident resolu et velo suspendu.' : 'Incident resolu.'
+    });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/users') {

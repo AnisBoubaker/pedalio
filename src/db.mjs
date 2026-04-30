@@ -97,6 +97,29 @@ export function openDatabase({ reset = false } = {}) {
       activated_at TEXT,
       handover_confirmed_at TEXT,
       due_at TEXT,
+      returned_at TEXT,
+      return_condition TEXT,
+      return_notes TEXT,
+      extension_status TEXT NOT NULL DEFAULT 'none'
+        CHECK (extension_status IN ('none', 'requested', 'accepted', 'refused')),
+      extension_reason TEXT,
+      extension_requested_at TEXT,
+      extension_decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS incidents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bike_id INTEGER REFERENCES bikes(id) ON DELETE CASCADE,
+      borrowing_id INTEGER REFERENCES borrowings(id) ON DELETE SET NULL,
+      reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL CHECK (type IN ('bike', 'borrowing', 'return')),
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+      description TEXT NOT NULL,
+      resolution_note TEXT,
+      resolved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      resolved_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -118,9 +141,28 @@ export function openDatabase({ reset = false } = {}) {
     BEGIN
       UPDATE borrowings SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
     END;
+
+    CREATE TRIGGER IF NOT EXISTS incidents_updated_at
+    AFTER UPDATE ON incidents
+    BEGIN
+      UPDATE incidents SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
+    END;
   `);
+  ensureColumn(db, 'borrowings', 'returned_at', 'TEXT');
+  ensureColumn(db, 'borrowings', 'return_condition', 'TEXT');
+  ensureColumn(db, 'borrowings', 'return_notes', 'TEXT');
+  ensureColumn(db, 'borrowings', 'extension_status', "TEXT NOT NULL DEFAULT 'none' CHECK (extension_status IN ('none', 'requested', 'accepted', 'refused'))");
+  ensureColumn(db, 'borrowings', 'extension_reason', 'TEXT');
+  ensureColumn(db, 'borrowings', 'extension_requested_at', 'TEXT');
+  ensureColumn(db, 'borrowings', 'extension_decided_at', 'TEXT');
   seedAdmin(db);
   return db;
+}
+
+function ensureColumn(db, table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (columns.some((entry) => entry.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
 function seedAdmin(db) {
@@ -201,6 +243,34 @@ export function publicBorrowing(row) {
     activatedAt: row.activated_at || '',
     handoverConfirmedAt: row.handover_confirmed_at || '',
     dueAt: row.due_at || '',
+    returnedAt: row.returned_at || '',
+    returnCondition: row.return_condition || '',
+    returnNotes: row.return_notes || '',
+    extensionStatus: row.extension_status || 'none',
+    extensionReason: row.extension_reason || '',
+    extensionRequestedAt: row.extension_requested_at || '',
+    extensionDecidedAt: row.extension_decided_at || '',
     createdAt: row.created_at
+  };
+}
+
+export function publicIncident(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    bikeId: row.bike_id || null,
+    bikeName: row.bike_name || '',
+    borrowingId: row.borrowing_id || null,
+    reporterId: row.reporter_id,
+    reporterName: row.reporter_name || '',
+    type: row.type,
+    status: row.status,
+    description: row.description,
+    resolutionNote: row.resolution_note || '',
+    resolvedBy: row.resolved_by || null,
+    resolvedByName: row.resolved_by_name || '',
+    resolvedAt: row.resolved_at || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
   };
 }

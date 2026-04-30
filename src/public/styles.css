@@ -309,7 +309,8 @@ button {
 }
 
 .badge.status-active,
-.badge.status-requested {
+.badge.status-requested,
+.badge.status-open {
   background: var(--ok-bg);
   color: var(--ok);
 }
@@ -329,7 +330,8 @@ button {
 }
 
 .badge.status-borrowed,
-.badge.status-completed {
+.badge.status-completed,
+.badge.status-resolved {
   background: #e8efec;
   color: var(--ink);
 }
@@ -523,7 +525,8 @@ button {
 }
 
 .subscription-card,
-.borrowing-list {
+.borrowing-list,
+.incident-list {
   display: grid;
   gap: 14px;
 }
@@ -533,7 +536,8 @@ button {
   align-items: center;
 }
 
-.borrowing-card {
+.borrowing-card,
+.incident-card {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fbfcfb;
@@ -545,8 +549,34 @@ button {
 }
 
 .borrowing-card h4,
+.incident-card h4,
 .subscription-card p {
   margin: 0 0 8px;
+}
+
+.borrowing-form,
+.incident-resolution,
+.compact-form {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 14px;
+}
+
+.compact-form {
+  display: grid;
+  gap: 12px;
+}
+
+.check-row {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.check-row input {
+  width: auto;
 }
 
 .bike-photo.detail {
@@ -657,7 +687,8 @@ button {
   }
 
   .subscription-card,
-  .borrowing-card {
+  .borrowing-card,
+  .incident-card {
     grid-template-columns: 1fr;
   }
 

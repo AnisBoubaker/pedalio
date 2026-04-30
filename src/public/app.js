@@ -9,6 +9,7 @@ const state = {
   eligibility: null,
   subscription: null,
   borrowings: [],
+  incidents: [],
   editingBikeId: null,
   view: 'dashboard',
   authMode: 'login',
@@ -38,6 +39,21 @@ const borrowingLabels = {
   cancelled: 'Annulee',
   active: 'Active',
   completed: 'Terminee'
+};
+const extensionLabels = {
+  none: 'Aucune',
+  requested: 'Demandee',
+  accepted: 'Acceptee',
+  refused: 'Refusee'
+};
+const incidentLabels = {
+  open: 'A traiter',
+  resolved: 'Resolu'
+};
+const incidentTypeLabels = {
+  bike: 'Velo',
+  borrowing: 'Emprunt',
+  return: 'Retour'
 };
 
 const app = document.querySelector('#app');
@@ -70,6 +86,7 @@ function titleForView() {
     catalog: 'Catalogue',
     eligibility: 'Eligibilite',
     borrowings: 'Emprunts',
+    incidents: 'Incidents',
     admin: 'Administration'
   }[state.view] || 'Pedalio';
 }
@@ -82,6 +99,7 @@ function subtitleForView() {
     catalog: 'Trouvez un velo disponible selon vos besoins.',
     eligibility: 'Comprenez votre acces gratuit ou payant aux emprunts.',
     borrowings: 'Suivez vos demandes, vos remises et les velos en circulation.',
+    incidents: 'Signalez et suivez les problemes constates.',
     admin: 'Vue protegee reservee aux administrateurs.'
   }[state.view] || '';
 }
@@ -118,6 +136,7 @@ function render() {
     loadSubscription();
   }
   if (state.view === 'borrowings') loadBorrowings();
+  if (state.view === 'incidents') loadIncidents();
   if (state.view === 'admin') loadAdmin();
 }
 
@@ -184,6 +203,7 @@ function shellTemplate() {
           ${navButton('catalog', 'Catalogue')}
           ${navButton('eligibility', 'Eligibilite')}
           ${navButton('borrowings', 'Emprunts')}
+          ${navButton('incidents', 'Incidents')}
           ${user.role === 'admin' ? navButton('admin', 'Administration') : ''}
         </nav>
         <div class="user-chip">
@@ -214,6 +234,7 @@ function contentTemplate() {
   if (state.view === 'catalog') return catalogTemplate();
   if (state.view === 'eligibility') return eligibilityTemplate();
   if (state.view === 'borrowings') return borrowingsTemplate();
+  if (state.view === 'incidents') return incidentsTemplate();
   if (state.view === 'admin') return adminTemplate();
   return dashboardTemplate();
 }
@@ -349,6 +370,17 @@ function borrowingsTemplate() {
       <article class="panel">
         <h3>Suivi des emprunts</h3>
         <div id="borrowings-list">Chargement...</div>
+      </article>
+    </section>
+  `;
+}
+
+function incidentsTemplate() {
+  return `
+    <section class="grid">
+      <article class="panel">
+        <h3>${state.user.role === 'admin' ? 'Incidents a traiter' : 'Suivi des incidents'}</h3>
+        <div id="incidents-list">Chargement...</div>
       </article>
     </section>
   `;
@@ -701,6 +733,15 @@ function catalogDetailTemplate() {
         <button class="btn secondary" id="check-borrow" ${canAsk ? '' : 'disabled'}>Verifier l admissibilite</button>
         <button class="btn" id="request-borrow" ${canAsk ? '' : 'disabled'}>Demander ce velo</button>
       </div>
+      ${bike.ownerId !== state.user.id ? `
+        <form class="compact-form" id="bike-problem-form">
+          <div class="field">
+            <label for="bike-problem-description">Signaler un probleme</label>
+            <textarea id="bike-problem-description" name="description" rows="2" placeholder="Decrivez ce qui semble incorrect ou inquietant"></textarea>
+          </div>
+          <button class="btn secondary" type="submit">Transmettre le signalement</button>
+        </form>
+      ` : ''}
     </div>
   `;
 }
@@ -725,6 +766,21 @@ function bindCatalogDetail() {
     } catch (error) {
       setMessage('error', error.message);
       if (state.selectedCatalogBike) await selectCatalogBike(state.selectedCatalogBike.id);
+    }
+  });
+  document.querySelector('#bike-problem-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const result = await api(`/api/catalog/${state.selectedCatalogBike.id}/report-problem`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      state.view = 'incidents';
+      state.message = { type: 'success', text: result.message };
+      render();
+    } catch (error) {
+      setMessage('error', firstValidationError(error.payload?.errors) || error.message);
     }
   });
 }
@@ -823,12 +879,50 @@ function borrowingTemplate(borrowing) {
         <p>${asBorrower ? `Proprietaire: ${escapeHtml(borrowing.ownerName)}` : `Emprunteur: ${escapeHtml(borrowing.borrowerName)}`}</p>
         <p class="muted">Demandee le ${formatDate(borrowing.requestedAt)}${borrowing.dueAt ? ` · Retour prevu le ${formatDate(borrowing.dueAt)}` : ''}</p>
         ${borrowing.handoverConfirmedAt ? `<p class="success-text">Remise confirmee le ${formatDate(borrowing.handoverConfirmedAt)}.</p>` : ''}
+        ${borrowing.returnedAt ? `<p class="success-text">Retour enregistre le ${formatDate(borrowing.returnedAt)} · Etat: ${escapeHtml(borrowing.returnCondition)}</p>` : ''}
+        ${borrowing.returnNotes ? `<p class="muted">${escapeHtml(borrowing.returnNotes)}</p>` : ''}
+        ${borrowing.extensionStatus !== 'none' ? `<p class="muted">Prolongation: ${extensionLabels[borrowing.extensionStatus] || borrowing.extensionStatus}${borrowing.extensionReason ? ` · ${escapeHtml(borrowing.extensionReason)}` : ''}</p>` : ''}
       </div>
       <div class="actions">
         ${asBorrower && borrowing.status === 'requested' ? `<button class="btn secondary" data-borrowing-command="cancel" data-borrowing-id="${borrowing.id}">Annuler la demande</button>` : ''}
         ${(asOwner || state.user.role === 'admin') && borrowing.status === 'requested' ? `<button class="btn" data-borrowing-command="activate" data-borrowing-id="${borrowing.id}">Activer l emprunt</button>` : ''}
         ${asBorrower && borrowing.status === 'active' && !borrowing.handoverConfirmedAt ? `<button class="btn" data-borrowing-command="confirm-handover" data-borrowing-id="${borrowing.id}">Confirmer la remise</button>` : ''}
+        ${asBorrower && borrowing.status === 'active' && borrowing.extensionStatus !== 'requested' ? `<button class="btn secondary" data-borrowing-command="request-extension" data-borrowing-id="${borrowing.id}">Demander une prolongation</button>` : ''}
+        ${(asOwner || state.user.role === 'admin') && borrowing.status === 'active' && borrowing.extensionStatus === 'requested' ? `
+          <button class="btn" data-extension-decision="accepted" data-borrowing-id="${borrowing.id}">Accepter la prolongation</button>
+          <button class="btn secondary" data-extension-decision="refused" data-borrowing-id="${borrowing.id}">Refuser</button>
+        ` : ''}
       </div>
+      ${borrowing.status === 'active' && (asBorrower || asOwner) ? `
+        <form class="compact-form borrowing-form" data-return-borrowing="${borrowing.id}">
+          <div class="field">
+            <label for="return-condition-${borrowing.id}">Etat au retour</label>
+            <select id="return-condition-${borrowing.id}" name="returnCondition" required>
+              <option value="">Choisir</option>
+              <option value="Conforme">Conforme</option>
+              <option value="Usure normale">Usure normale</option>
+              <option value="A verifier">A verifier</option>
+              <option value="Endommage">Endommage</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="return-notes-${borrowing.id}">Notes de retour</label>
+            <textarea id="return-notes-${borrowing.id}" name="returnNotes" rows="2" placeholder="Details utiles sur le retour"></textarea>
+          </div>
+          <div class="field">
+            <label for="return-incident-${borrowing.id}">Incident au retour</label>
+            <textarea id="return-incident-${borrowing.id}" name="incidentDescription" rows="2" placeholder="Laissez vide si aucun incident n est constate"></textarea>
+          </div>
+          <button class="btn" type="submit">Enregistrer le retour</button>
+        </form>
+        <form class="compact-form borrowing-form" data-report-borrowing="${borrowing.id}">
+          <div class="field">
+            <label for="borrowing-incident-${borrowing.id}">Signaler un incident d emprunt</label>
+            <textarea id="borrowing-incident-${borrowing.id}" name="description" rows="2" placeholder="Decrivez le probleme rencontre"></textarea>
+          </div>
+          <button class="btn secondary" type="submit">Signaler l incident</button>
+        </form>
+      ` : ''}
     </article>
   `;
 }
@@ -837,12 +931,151 @@ function bindBorrowingActions() {
   document.querySelectorAll('[data-borrowing-command]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
+        if (button.dataset.borrowingCommand === 'request-extension') {
+          const reason = window.prompt('Motif de la prolongation') || '';
+          if (!reason.trim()) return;
+          const extensionResult = await api(`/api/borrowings/${button.dataset.borrowingId}/request-extension`, {
+            method: 'POST',
+            body: JSON.stringify({ reason })
+          });
+          state.message = { type: 'success', text: extensionResult.message };
+          await loadBorrowings();
+          render();
+          return;
+        }
         const result = await api(`/api/borrowings/${button.dataset.borrowingId}/${button.dataset.borrowingCommand}`, { method: 'POST' });
         state.message = { type: 'success', text: result.message };
         await loadBorrowings();
         render();
       } catch (error) {
         setMessage('error', error.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-extension-decision]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const result = await api(`/api/borrowings/${button.dataset.borrowingId}/extension-decision`, {
+          method: 'POST',
+          body: JSON.stringify({ decision: button.dataset.extensionDecision })
+        });
+        state.message = { type: 'success', text: result.message };
+        await loadBorrowings();
+        render();
+      } catch (error) {
+        setMessage('error', error.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-return-borrowing]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+        const result = await api(`/api/borrowings/${form.dataset.returnBorrowing}/return`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        state.message = { type: 'success', text: result.message };
+        await loadBorrowings();
+        render();
+      } catch (error) {
+        setMessage('error', firstValidationError(error.payload?.errors) || error.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-report-borrowing]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+        const result = await api(`/api/borrowings/${form.dataset.reportBorrowing}/report-incident`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        state.view = 'incidents';
+        state.message = { type: 'success', text: result.message };
+        render();
+      } catch (error) {
+        setMessage('error', firstValidationError(error.payload?.errors) || error.message);
+      }
+    });
+  });
+}
+
+async function loadIncidents() {
+  try {
+    const { incidents } = await api('/api/incidents');
+    state.incidents = incidents;
+    renderIncidents();
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function renderIncidents() {
+  const target = document.querySelector('#incidents-list');
+  if (!target) return;
+  if (!state.incidents.length) {
+    target.innerHTML = '<p class="muted">Aucun incident a afficher.</p>';
+    return;
+  }
+  target.innerHTML = `
+    <div class="incident-list">
+      ${state.incidents.map(incidentTemplate).join('')}
+    </div>
+  `;
+  bindIncidentActions();
+}
+
+function incidentTemplate(incident) {
+  return `
+    <article class="incident-card">
+      <div>
+        <div class="bike-title-row">
+          <h4>${escapeHtml(incident.bikeName || `Incident #${incident.id}`)}</h4>
+          <span class="badge status-${incident.status}">${incidentLabels[incident.status] || incident.status}</span>
+        </div>
+        <p><strong>${incidentTypeLabels[incident.type] || incident.type}</strong> · Signale par ${escapeHtml(incident.reporterName)} · ${formatDate(incident.createdAt)}</p>
+        <p>${escapeHtml(incident.description)}</p>
+        ${incident.resolutionNote ? `<p class="success-text">Resolution: ${escapeHtml(incident.resolutionNote)}</p>` : ''}
+      </div>
+      ${state.user.role === 'admin' && incident.status === 'open' ? `
+        <form class="compact-form incident-resolution" data-resolve-incident="${incident.id}">
+          <div class="field">
+            <label for="resolution-note-${incident.id}">Note de resolution</label>
+            <textarea id="resolution-note-${incident.id}" name="resolutionNote" rows="2" placeholder="Decision prise, suivi effectue"></textarea>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" name="suspendBike" value="1">
+            Suspendre le velo
+          </label>
+          <button class="btn" type="submit">Resoudre</button>
+        </form>
+      ` : ''}
+    </article>
+  `;
+}
+
+function bindIncidentActions() {
+  document.querySelectorAll('[data-resolve-incident]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+      const payload = {
+        resolutionNote: data.resolutionNote,
+        suspendBike: Boolean(data.suspendBike)
+      };
+      try {
+        const result = await api(`/api/incidents/${form.dataset.resolveIncident}/resolve`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        state.message = { type: 'success', text: result.message };
+        await loadIncidents();
+        render();
+      } catch (error) {
+        setMessage('error', firstValidationError(error.payload?.errors) || error.message);
       }
     });
   });
