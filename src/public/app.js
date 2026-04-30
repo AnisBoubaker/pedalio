@@ -10,6 +10,13 @@ const state = {
   subscription: null,
   borrowings: [],
   incidents: [],
+  admin: {
+    counts: null,
+    users: [],
+    bikes: [],
+    borrowings: [],
+    filters: {}
+  },
   editingBikeId: null,
   view: 'dashboard',
   authMode: 'login',
@@ -334,6 +341,9 @@ function eligibilitySummaryTemplate(eligibility) {
 }
 
 function subscriptionTemplate(subscription) {
+  const active = subscription?.status === 'active';
+  const title = active ? 'Renouveler l abonnement' : 'Activer un abonnement';
+  const submitLabel = active ? 'Renouveler avec cette carte' : 'Autoriser le paiement';
   if (!subscription) {
     return `
       <div class="subscription-card">
@@ -341,11 +351,8 @@ function subscriptionTemplate(subscription) {
           <p class="muted">Aucun abonnement actif pour ce compte.</p>
           <p>Vous pouvez activer un abonnement pour demander un emprunt sans publier de velo.</p>
         </div>
-        <div class="actions">
-          <button class="btn" data-subscribe="success">Activer un abonnement</button>
-          <button class="btn secondary" data-subscribe="failed">Valider un paiement refuse</button>
-        </div>
       </div>
+      ${paymentFormTemplate(title, submitLabel)}
     `;
   }
   return `
@@ -356,11 +363,39 @@ function subscriptionTemplate(subscription) {
         ${subscription.status === 'failed' ? '<p class="warning-text">Le paiement a ete refuse. Aucun acces payant n a ete ouvert.</p>' : ''}
         ${subscription.status === 'active' ? '<p class="muted">Votre abonnement ouvre l acces aux demandes d emprunt.</p>' : '<p class="muted">Vous pouvez relancer une activation a tout moment.</p>'}
       </div>
-      <div class="actions">
-        <button class="btn" data-subscribe="success">${subscription.status === 'active' ? 'Renouveler' : 'Activer un abonnement'}</button>
-        <button class="btn secondary" data-subscribe="failed">Valider un paiement refuse</button>
-      </div>
     </div>
+    ${paymentFormTemplate(title, submitLabel)}
+  `;
+}
+
+function paymentFormTemplate(title, submitLabel) {
+  return `
+    <form class="payment-form" id="payment-form">
+      <div>
+        <h4>${title}</h4>
+        <p class="payment-warning">Ce formulaire de paiement est fictif et est conçu pour des fins académiques, ne jamais saisir les informations d'une vraie carte de crédit dans cette page!</p>
+        <p class="muted">La plateforme de paiement simule une autorisation bancaire avant d activer l abonnement.</p>
+      </div>
+      <div class="field">
+        <label for="cardholderName">Nom sur la carte</label>
+        <input id="cardholderName" name="cardholderName" type="text" autocomplete="cc-name" placeholder="Camille Roy" required>
+      </div>
+      <div class="field">
+        <label for="cardNumber">Numero de carte</label>
+        <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" required>
+      </div>
+      <div class="payment-grid">
+        <div class="field">
+          <label for="expiration">Expiration</label>
+          <input id="expiration" name="expiration" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" required>
+        </div>
+        <div class="field">
+          <label for="ccv">CCV</label>
+          <input id="ccv" name="ccv" type="password" inputmode="numeric" autocomplete="cc-csc" placeholder="123" required>
+        </div>
+      </div>
+      <button class="btn" id="payment-submit" type="submit">${submitLabel}</button>
+    </form>
   `;
 }
 
@@ -474,10 +509,49 @@ function adminTemplate() {
   return `
     <section class="grid">
       <article class="panel">
+        <h3>Vue d ensemble</h3>
+        <div id="admin-dashboard">${adminDashboardTemplate()}</div>
+      </article>
+      <article class="panel">
         <h3>Utilisateurs</h3>
+        <form class="catalog-filters" id="admin-user-filters">
+          <div class="field">
+            <label for="q">Recherche</label>
+            <input id="q" name="q" type="text" value="${escapeAttr(state.admin.filters.q || '')}" placeholder="Nom ou email">
+          </div>
+          ${selectTemplate('role', 'Role', ['', 'admin', 'member'], state.admin.filters.role || '')}
+          ${selectTemplate('status', 'Statut', ['', 'active', 'suspended'], state.admin.filters.status || '')}
+          <div class="actions">
+            <button class="btn" type="submit">Filtrer</button>
+            <button class="btn secondary" type="button" id="reset-admin-filters">Reinitialiser</button>
+          </div>
+        </form>
         <div id="admin-users">Chargement...</div>
       </article>
+      <article class="panel">
+        <h3>Velos</h3>
+        <div id="admin-bikes">Chargement...</div>
+      </article>
+      <article class="panel">
+        <h3>Emprunts</h3>
+        <div id="admin-borrowings">Chargement...</div>
+      </article>
     </section>
+  `;
+}
+
+function adminDashboardTemplate() {
+  const counts = state.admin.counts;
+  if (!counts) return '<p>Chargement...</p>';
+  return `
+    <div class="kpis">
+      <div class="kpi"><strong>${counts.users}</strong><span>utilisateurs</span></div>
+      <div class="kpi"><strong>${counts.suspendedUsers}</strong><span>comptes suspendus</span></div>
+      <div class="kpi"><strong>${counts.bikes}</strong><span>velos</span></div>
+      <div class="kpi"><strong>${counts.availableBikes}</strong><span>velos disponibles</span></div>
+      <div class="kpi"><strong>${counts.activeBorrowings}</strong><span>emprunts actifs</span></div>
+      <div class="kpi"><strong>${counts.openIncidents}</strong><span>incidents ouverts</span></div>
+    </div>
   `;
 }
 
@@ -803,41 +877,40 @@ async function loadSubscription() {
     const target = document.querySelector('#subscription-summary');
     if (target) {
       target.innerHTML = subscriptionTemplate(subscription);
-      bindSubscriptionActions();
+      bindPaymentForm();
     }
   } catch (error) {
     setMessage('error', error.message);
   }
 }
 
-function bindSubscriptionActions() {
-  document.querySelectorAll('[data-subscribe]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      try {
-        const result = await api('/api/subscription/subscribe', {
-          method: 'POST',
-          body: JSON.stringify({ outcome: button.dataset.subscribe })
-        });
-        state.subscription = result.subscription;
-        state.eligibility = result.eligibility;
-        const eligibilityTarget = document.querySelector('#eligibility-summary');
-        if (eligibilityTarget) eligibilityTarget.innerHTML = eligibilitySummaryTemplate(result.eligibility);
-        const subscriptionTarget = document.querySelector('#subscription-summary');
-        if (subscriptionTarget) {
-          subscriptionTarget.innerHTML = subscriptionTemplate(result.subscription);
-          bindSubscriptionActions();
-        }
-        state.message = { type: 'success', text: result.message };
-        render();
-      } catch (error) {
-        const subscription = error.payload?.subscription;
-        const eligibility = error.payload?.eligibility;
-        if (subscription) state.subscription = subscription;
-        if (eligibility) state.eligibility = eligibility;
-        state.message = { type: 'error', text: error.message };
-        render();
+function bindPaymentForm() {
+  document.querySelector('#payment-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = document.querySelector('#payment-submit');
+    const payload = Object.fromEntries(new FormData(form).entries());
+    try {
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Autorisation en cours...';
       }
-    });
+      const result = await api('/api/subscription/subscribe', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      state.subscription = result.subscription;
+      state.eligibility = result.eligibility;
+      state.message = { type: 'success', text: `${result.message} Reference ${result.paymentReference}.` };
+      render();
+    } catch (error) {
+      const subscription = error.payload?.subscription;
+      const eligibility = error.payload?.eligibility;
+      if (subscription) state.subscription = subscription;
+      if (eligibility) state.eligibility = eligibility;
+      state.message = { type: 'error', text: firstValidationError(error.payload?.errors) || error.message };
+      render();
+    }
   });
 }
 
@@ -1190,29 +1263,181 @@ function fileToDataUrl(file) {
 async function loadAdmin() {
   if (state.user.role !== 'admin') return;
   try {
-    const { users } = await api('/api/admin/users');
-    const target = document.querySelector('#admin-users');
-    target.innerHTML = `
+    bindAdminFilters();
+    const [dashboard, usersResult, bikesResult, borrowingsResult] = await Promise.all([
+      api('/api/admin/dashboard'),
+      api(`/api/admin/users${adminUserFilterQuery()}`),
+      api('/api/admin/bikes'),
+      api('/api/admin/borrowings')
+    ]);
+    state.admin.counts = dashboard.counts;
+    state.admin.users = usersResult.users;
+    state.admin.bikes = bikesResult.bikes;
+    state.admin.borrowings = borrowingsResult.borrowings;
+    renderAdminDashboard();
+    renderAdminUsers();
+    renderAdminBikes();
+    renderAdminBorrowings();
+  } catch (error) {
+    setMessage('error', error.message);
+  }
+}
+
+function adminUserFilterQuery() {
+  const params = new URLSearchParams(state.admin.filters);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+function bindAdminFilters() {
+  document.querySelector('#admin-user-filters')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+    state.admin.filters = Object.fromEntries(Object.entries(data).filter(([, value]) => value));
+    loadAdmin();
+  });
+  document.querySelector('#reset-admin-filters')?.addEventListener('click', () => {
+    state.admin.filters = {};
+    render();
+  });
+}
+
+function renderAdminDashboard() {
+  const target = document.querySelector('#admin-dashboard');
+  if (target) target.innerHTML = adminDashboardTemplate();
+}
+
+function renderAdminUsers() {
+  const target = document.querySelector('#admin-users');
+  if (!target) return;
+  if (!state.admin.users.length) {
+    target.innerHTML = '<p class="muted">Aucun utilisateur ne correspond aux filtres.</p>';
+    return;
+  }
+  target.innerHTML = `
       <table class="table">
         <thead>
-          <tr><th>Nom</th><th>Email</th><th>Role</th><th>Statut</th><th>Secteur</th></tr>
+          <tr><th>Nom</th><th>Email</th><th>Role</th><th>Statut</th><th>Secteur</th><th>Action</th></tr>
         </thead>
         <tbody>
-          ${users.map((user) => `
+          ${state.admin.users.map((user) => `
             <tr>
               <td>${escapeHtml(user.displayName)}</td>
               <td>${escapeHtml(user.email)}</td>
               <td><span class="badge ${user.role === 'admin' ? 'admin' : ''}">${user.role === 'admin' ? 'Admin' : 'Membre'}</span></td>
               <td><span class="badge ${user.status === 'suspended' ? 'suspended' : ''}">${user.status === 'suspended' ? 'Suspendu' : 'Actif'}</span></td>
               <td>${escapeHtml(user.sector)}</td>
+              <td>
+                ${user.role === 'admin' && user.id === state.user.id ? '<span class="muted">Compte courant</span>' : user.status === 'suspended'
+                  ? `<button class="btn secondary" data-admin-user-command="reactivate" data-user-id="${user.id}">Reactiver</button>`
+                  : `<button class="btn danger" data-admin-user-command="suspend" data-user-id="${user.id}">Suspendre</button>`}
+              </td>
             </tr>
           `).join('')}
         </tbody>
       </table>
     `;
-  } catch (error) {
-    setMessage('error', error.message);
+  bindAdminUserActions();
+}
+
+function renderAdminBikes() {
+  const target = document.querySelector('#admin-bikes');
+  if (!target) return;
+  if (!state.admin.bikes.length) {
+    target.innerHTML = '<p class="muted">Aucun velo a afficher.</p>';
+    return;
   }
+  target.innerHTML = `
+    <table class="table">
+      <thead>
+        <tr><th>Velo</th><th>Proprietaire</th><th>Type</th><th>Secteur</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        ${state.admin.bikes.map((bike) => `
+          <tr>
+            <td>${escapeHtml(bike.name)}</td>
+            <td>${escapeHtml(bike.ownerName)}</td>
+            <td>${escapeHtml(bike.type)}</td>
+            <td>${escapeHtml(bike.sector)}</td>
+            <td><span class="badge status-${bike.status}">${statusLabels[bike.status] || bike.status}</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderAdminBorrowings() {
+  const target = document.querySelector('#admin-borrowings');
+  if (!target) return;
+  if (!state.admin.borrowings.length) {
+    target.innerHTML = '<p class="muted">Aucun emprunt a afficher.</p>';
+    return;
+  }
+  target.innerHTML = `
+    <table class="table">
+      <thead>
+        <tr><th>Velo</th><th>Emprunteur</th><th>Proprietaire</th><th>Statut</th><th>Retour prevu</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        ${state.admin.borrowings.map((borrowing) => `
+          <tr>
+            <td>${escapeHtml(borrowing.bikeName)}</td>
+            <td>${escapeHtml(borrowing.borrowerName)}</td>
+            <td>${escapeHtml(borrowing.ownerName)}</td>
+            <td><span class="badge status-${borrowing.status}">${borrowingLabels[borrowing.status] || borrowing.status}</span></td>
+            <td>${formatDate(borrowing.dueAt)}</td>
+            <td>${borrowing.status === 'active' ? `<button class="btn danger" data-force-close-borrowing="${borrowing.id}">Cloturer</button>` : '<span class="muted">-</span>'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  bindAdminBorrowingActions();
+}
+
+function bindAdminUserActions() {
+  document.querySelectorAll('[data-admin-user-command]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const command = button.dataset.adminUserCommand;
+        const body = command === 'suspend'
+          ? { reason: window.prompt('Raison de la suspension') || '' }
+          : {};
+        if (command === 'suspend' && !body.reason.trim()) return;
+        const result = await api(`/api/admin/users/${button.dataset.userId}/${command}`, {
+          method: 'POST',
+          body: JSON.stringify(body)
+        });
+        state.message = { type: 'success', text: result.message };
+        await loadAdmin();
+        render();
+      } catch (error) {
+        setMessage('error', firstValidationError(error.payload?.errors) || error.message);
+      }
+    });
+  });
+}
+
+function bindAdminBorrowingActions() {
+  document.querySelectorAll('[data-force-close-borrowing]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const reason = window.prompt('Raison de la cloture') || '';
+      if (!reason.trim()) return;
+      const bikeStatus = window.prompt('Statut du velo apres cloture: available, maintenance ou suspended', 'available') || 'available';
+      try {
+        const result = await api(`/api/admin/borrowings/${button.dataset.forceCloseBorrowing}/force-close`, {
+          method: 'POST',
+          body: JSON.stringify({ reason, bikeStatus })
+        });
+        state.message = { type: 'success', text: result.message };
+        await loadAdmin();
+        render();
+      } catch (error) {
+        setMessage('error', firstValidationError(error.payload?.errors) || error.message);
+      }
+    });
+  });
 }
 
 function firstValidationError(errors) {

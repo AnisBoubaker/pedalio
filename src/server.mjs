@@ -113,6 +113,52 @@ function cleanText(value) {
   return String(value || '').trim().replace(/\s+/g, ' ');
 }
 
+function cleanDigits(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function isValidCardNumber(value) {
+  const digits = cleanDigits(value);
+  if (digits.length < 12 || digits.length > 19) return false;
+  let sum = 0;
+  let shouldDouble = false;
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function isFutureExpiration(value) {
+  const raw = String(value || '').trim();
+  const match = raw.match(/^(\d{2})\s*\/\s*(\d{2}|\d{4})$/);
+  if (!match) return false;
+  const month = Number(match[1]);
+  const year = Number(match[2].length === 2 ? `20${match[2]}` : match[2]);
+  if (month < 1 || month > 12) return false;
+  const now = new Date();
+  const lastDayOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+  return lastDayOfMonth > now;
+}
+
+function validatePaymentPayload(body) {
+  const cardholderName = cleanText(body.cardholderName);
+  const cardNumber = cleanDigits(body.cardNumber);
+  const expiration = cleanText(body.expiration);
+  const ccv = cleanDigits(body.ccv);
+  const errors = {};
+  if (!cardholderName) errors.cardholderName = 'Le nom sur la carte est obligatoire.';
+  if (!isValidCardNumber(cardNumber)) errors.cardNumber = 'Le numero de carte est invalide.';
+  if (!isFutureExpiration(expiration)) errors.expiration = 'La date d expiration doit etre dans le futur.';
+  if (!/^\d{3,4}$/.test(ccv)) errors.ccv = 'Le code de securite est invalide.';
+  return { errors };
+}
+
 function bikeIdFromPath(pathname, suffix = '') {
   const pattern = suffix
     ? new RegExp(`^/api/bikes/(\\d+)${suffix}$`)
@@ -232,6 +278,14 @@ function incidentIdFromPath(pathname, suffix = '') {
   return match ? Number(match[1]) : null;
 }
 
+function userIdFromPath(pathname, suffix = '') {
+  const pattern = suffix
+    ? new RegExp(`^/api/admin/users/(\\d+)${suffix}$`)
+    : /^\/api\/admin\/users\/(\d+)$/;
+  const match = pathname.match(pattern);
+  return match ? Number(match[1]) : null;
+}
+
 function incidentRowsForUser(user) {
   const baseSelect = `
     SELECT i.*,
@@ -273,6 +327,29 @@ function incidentById(id) {
 
 function ownerBike(userId, bikeId) {
   return db.prepare('SELECT * FROM bikes WHERE id = ? AND owner_id = ?').get(bikeId, userId);
+}
+
+function adminBikeRows() {
+  return db.prepare(`
+    SELECT b.*, u.display_name AS owner_name
+    FROM bikes b
+    JOIN users u ON u.id = b.owner_id
+    ORDER BY b.updated_at DESC, b.id DESC
+  `).all();
+}
+
+function adminBorrowingRows() {
+  return db.prepare(`
+    SELECT br.*,
+           b.name AS bike_name,
+           borrower.display_name AS borrower_name,
+           owner.display_name AS owner_name
+    FROM borrowings br
+    JOIN bikes b ON b.id = br.bike_id
+    JOIN users borrower ON borrower.id = br.borrower_id
+    JOIN users owner ON owner.id = br.owner_id
+    ORDER BY br.updated_at DESC, br.id DESC
+  `).all();
 }
 
 function bikeIsComplete(bike) {
@@ -378,15 +455,14 @@ async function handleApi(req, res, url) {
     const user = requireActiveUser(req, res);
     if (!user) return;
     const body = await readJson(req);
-    const outcome = cleanText(body.outcome) || 'success';
-    if (!['success', 'failed'].includes(outcome)) {
-      return sendJson(res, 400, { error: 'Resultat de paiement invalide.' });
-    }
-    const status = outcome === 'success' ? 'active' : 'failed';
-    const endsAt = outcome === 'success'
-      ? new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString()
-      : new Date().toISOString();
-    if (outcome === 'success') {
+    const { errors } = validatePaymentPayload(body);
+    if (Object.keys(errors).length) return sendJson(res, 400, { errors });
+    const refusedByInstitution = Math.random() < 0.05;
+    const status = refusedByInstitution ? 'failed' : 'active';
+    const endsAt = refusedByInstitution
+      ? new Date().toISOString()
+      : new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString();
+    if (!refusedByInstitution) {
       db.prepare("UPDATE subscriptions SET status = 'cancelled' WHERE user_id = ? AND status = 'active'").run(user.id);
     }
     const result = db.prepare(`
@@ -394,10 +470,13 @@ async function handleApi(req, res, url) {
       VALUES (?, ?, ?)
     `).run(user.id, status, endsAt);
     const subscription = db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(result.lastInsertRowid);
-    return sendJson(res, outcome === 'success' ? 201 : 402, {
+    return sendJson(res, refusedByInstitution ? 402 : 201, {
       subscription: publicSubscription(subscription),
       eligibility: eligibilityForUser(user.id),
-      message: outcome === 'success' ? 'Abonnement active.' : 'Paiement refuse. Aucun abonnement actif n a ete cree.'
+      paymentReference: `PAY-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`,
+      message: refusedByInstitution
+        ? 'Votre paiement a été refusé par votre institution bancaire.'
+        : 'Paiement autorise. Abonnement active.'
     });
   }
 
@@ -915,15 +994,115 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/admin/dashboard') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const counts = {
+      users: db.prepare('SELECT COUNT(*) AS count FROM users').get().count,
+      suspendedUsers: db.prepare("SELECT COUNT(*) AS count FROM users WHERE status = 'suspended'").get().count,
+      bikes: db.prepare('SELECT COUNT(*) AS count FROM bikes').get().count,
+      availableBikes: db.prepare("SELECT COUNT(*) AS count FROM bikes WHERE status = 'available'").get().count,
+      activeBorrowings: db.prepare("SELECT COUNT(*) AS count FROM borrowings WHERE status = 'active'").get().count,
+      openIncidents: db.prepare("SELECT COUNT(*) AS count FROM incidents WHERE status = 'open'").get().count
+    };
+    return sendJson(res, 200, { counts });
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/users') {
     const admin = requireAdmin(req, res);
     if (!admin) return;
+    const role = cleanText(url.searchParams.get('role'));
+    const status = cleanText(url.searchParams.get('status'));
+    const query = cleanText(url.searchParams.get('q')).toLowerCase();
+    const where = [];
+    const params = [];
+    if (role) {
+      where.push('role = ?');
+      params.push(role);
+    }
+    if (status) {
+      where.push('status = ?');
+      params.push(status);
+    }
+    if (query) {
+      where.push('(LOWER(display_name) LIKE ? OR LOWER(email) LIKE ?)');
+      params.push(`%${query}%`, `%${query}%`);
+    }
     const users = db.prepare(`
       SELECT id, email, display_name, phone, sector, role, status, created_at
       FROM users
+      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY role DESC, display_name COLLATE NOCASE
-    `).all().map(publicUser);
+    `).all(...params).map(publicUser);
     return sendJson(res, 200, { users });
+  }
+
+  const suspendUserId = userIdFromPath(url.pathname, '/suspend');
+  if (req.method === 'POST' && suspendUserId) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    if (suspendUserId === admin.id) return sendJson(res, 409, { error: 'Votre propre compte administrateur ne peut pas etre suspendu.' });
+    const body = await readJson(req);
+    const reason = cleanText(body.reason);
+    if (!reason) return sendJson(res, 400, { errors: { reason: 'La raison est obligatoire.' } });
+    const target = db.prepare('SELECT * FROM users WHERE id = ?').get(suspendUserId);
+    if (!target) return sendJson(res, 404, { error: 'Utilisateur introuvable.' });
+    db.prepare("UPDATE users SET status = 'suspended' WHERE id = ?").run(suspendUserId);
+    db.prepare("UPDATE bikes SET status = 'suspended' WHERE owner_id = ? AND status = 'available'").run(suspendUserId);
+    return sendJson(res, 200, { user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(suspendUserId)), message: `Compte suspendu. ${reason}` });
+  }
+
+  const reactivateUserId = userIdFromPath(url.pathname, '/reactivate');
+  if (req.method === 'POST' && reactivateUserId) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const target = db.prepare('SELECT * FROM users WHERE id = ?').get(reactivateUserId);
+    if (!target) return sendJson(res, 404, { error: 'Utilisateur introuvable.' });
+    db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(reactivateUserId);
+    return sendJson(res, 200, { user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(reactivateUserId)), message: 'Compte reactive.' });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/bikes') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    return sendJson(res, 200, { bikes: adminBikeRows().map((bike) => bikeWithPhotos(bike)) });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/borrowings') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    return sendJson(res, 200, { borrowings: adminBorrowingRows().map(publicBorrowing) });
+  }
+
+  const forceCloseBorrowingId = borrowingIdFromPath(url.pathname.replace('/api/admin', '/api'), '/force-close');
+  if (req.method === 'POST' && url.pathname.startsWith('/api/admin/borrowings/') && forceCloseBorrowingId) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const borrowing = borrowingById(forceCloseBorrowingId);
+    if (!borrowing) return sendJson(res, 404, { error: 'Emprunt introuvable.' });
+    if (borrowing.status !== 'active') return sendJson(res, 409, { error: 'Seul un emprunt actif peut etre cloture manuellement.' });
+    const body = await readJson(req);
+    const reason = cleanText(body.reason);
+    const bikeStatus = cleanText(body.bikeStatus) || 'available';
+    if (!reason) return sendJson(res, 400, { errors: { reason: 'La raison est obligatoire.' } });
+    if (!['available', 'maintenance', 'suspended'].includes(bikeStatus)) return sendJson(res, 400, { error: 'Statut velo invalide.' });
+    db.exec('BEGIN');
+    try {
+      db.prepare(`
+        UPDATE borrowings
+        SET status = 'completed',
+            returned_at = CURRENT_TIMESTAMP,
+            return_condition = 'Cloture administrative',
+            return_notes = ?
+        WHERE id = ?
+      `).run(reason, forceCloseBorrowingId);
+      db.prepare('UPDATE bikes SET status = ? WHERE id = ?').run(bikeStatus, borrowing.bike_id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    return sendJson(res, 200, { borrowing: publicBorrowing(borrowingById(forceCloseBorrowingId)), message: 'Emprunt cloture.' });
   }
 
   return sendJson(res, 404, { error: 'Route API inconnue.' });
