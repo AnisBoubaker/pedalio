@@ -10,7 +10,7 @@ Les affectations sont volontairement laissees hors du CSV. Ce n'est pas bloquant
 
 | Fichier | Usage |
 | --- | --- |
-| `pedalio-jira-epics.csv` | Import des 8 epics |
+| `pedalio-jira-epics.csv` | Import des 7 epics |
 | `pedalio-jira-stories-all.csv` | Import des 59 user stories conservees, avec descriptions detaillees et scenarios BDD |
 | `jira-field-mapping.md` | Guide de mapping des champs CSV vers Jira |
 

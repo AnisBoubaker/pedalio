@@ -37,9 +37,9 @@ Construire dans ce depot une application web de velos communautaires et toute sa
 - Ne pas implementer le code avant validation de la planification.
 - Arborescence initiale retenue: `docs/cadrage`, `docs/product`, `docs/agile`, `docs/testing`, `exports/jira`, `src`.
 - Les roles "enseignant", "evaluateur" et "etudiant testeur" sont des parties prenantes pedagogiques externes, pas des roles applicatifs Pedalio.
-- Identifiants EPICS retenus: `PED-EPIC-01` a `PED-EPIC-08`.
-- Identifiants user stories retenus: `PED-US-001` a `PED-US-040`.
+- Identifiants EPICS retenus: `PED-EPIC-01` a `PED-EPIC-07`.
+- Identifiants user stories retenus: `PED-US-001` a `PED-US-059`.
 - Le backlog structure utilise les statuts suggeres `A cadrer`, `Pret`, `En cours`, `En revue`, `Pret pour test`, `Termine`, `Bloque`.
-- Arbitrages acceptes avant planification: emprunt avec etape de demande avant activation; cloture forcee admin avec choix du statut final du velo et raison obligatoire; velo en maintenance exclu de l'eligibilite gratuite; journal admin complet et journal membre limite; reinitialisation des donnees de demo par script documente.
+- Arbitrages acceptes avant planification: emprunt avec etape de demande avant activation; cloture forcee admin avec choix du statut final du velo et raison obligatoire; velo en maintenance exclu de l'eligibilite gratuite; prolongation d'emprunt demandee par l'emprunteur et acceptee ou refusee par le proprietaire.
 - Simulation de sprints retenue: 12 sprints de deux semaines du 2025-10-27 au 2026-04-10, juste avant la date courante du projet 2026-04-13.
-- Export Jira prepare avant implementation: CSV epics, CSV stories complet, CSV stories par equipe A/B; champs `Assignee` laisses vides car les usagers Jira/QAlity seront ajoutes plus tard dans chaque instance.
+- Export Jira prepare avant implementation: CSV epics et CSV stories complet; les affectations seront ajoutees manuellement dans Jira lorsque les usagers seront connus.
