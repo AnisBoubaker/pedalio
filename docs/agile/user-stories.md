@@ -1,969 +1,1448 @@
-# Features et user stories - Pedalio
+# User stories adaptees - granularite detaillee
 
-## 1. Objectif de l'etape
+## 1. Analyse de l export Jira de reference
 
-Transformer les EPICS en features et user stories exploitables pour la suite du projet. Ce document fournit des elements assez precis pour preparer un backlog Jira et des cas de test manuels, tout en evitant de faire deja la priorisation fine, l'estimation ou la planification en sprints.
+L export `Jira.html` contient 128 stories. La structure dominante est la suivante: une story couvre une action fonctionnelle precise, le titre reprend souvent un code de besoin et un verbe d action, la description contient `Titre`, `En tant que`, `Je veux`, `Afin de`, puis 2 a 4 scenarios BDD en `Etant donne / Lorsque / Alors`. Les priorites sont peu utilisees pour enrichir le detail, et les story points sont souvent vides.
 
-Ce document ne constitue pas encore le backlog structure. Les statuts, priorites definitives, estimations, affectations et sprints seront traites dans les etapes suivantes.
+Par rapport a la version Pedalio initiale, l adaptation ci-dessous decoupe les grosses stories en actions plus petites: connexion et deconnexion separent, consultation et modification du profil separent, catalogue vide et filtres separent, emprunt demande / activation / annulation separent, et l administration est decoupee par action.
 
-## 2. Conventions
+## 2. Regles appliquees
 
-- Epic: `PED-EPIC-XX`.
-- Feature: `PED-F-XX`.
-- User story: `PED-US-XXX`.
-- Format de story: "En tant que..., je veux..., afin de...".
-- Les criteres d'acceptation restent fonctionnels et testables.
-- Les angles de test donnent des pistes pour les futurs cas de test manuels, mais ne remplacent pas les cas de test detailles.
+- Une story = une action ou une transition d etat testable.
+- Chaque story conserve le format acteur / intention / benefice.
+- Chaque story contient au moins deux scenarios BDD: nominal et refus, variante ou verification.
+- Les identifiants `PED-US-001` a `PED-US-059` remplacent la precedente version du backlog.
 
-## 3. Carte des features
+## 3. Stories adaptees
 
-| Feature | Epic | Titre | Intention |
-| --- | --- | --- | --- |
-| PED-F-01 | PED-EPIC-01 | Inscription et connexion | Permettre l'acces initial au service |
-| PED-F-02 | PED-EPIC-01 | Profil et statut compte | Gerer les informations et l'etat du membre |
-| PED-F-03 | PED-EPIC-02 | Declaration de velo | Creer un velo partageable |
-| PED-F-04 | PED-EPIC-02 | Cycle de vie du velo | Modifier, publier, retirer ou bloquer un velo |
-| PED-F-05 | PED-EPIC-03 | Catalogue des velos | Lister les velos empruntables |
-| PED-F-06 | PED-EPIC-03 | Recherche et fiche velo | Filtrer et consulter un velo |
-| PED-F-07 | PED-EPIC-04 | Demarrage d'emprunt | Emprunter un velo eligible |
-| PED-F-08 | PED-EPIC-04 | Restitution et historique | Restituer et consulter les emprunts |
-| PED-F-09 | PED-EPIC-05 | Calcul d'eligibilite | Determiner si un membre peut emprunter |
-| PED-F-10 | PED-EPIC-05 | Abonnement mensuel simule | Activer, expirer ou refuser un abonnement |
-| PED-F-11 | PED-EPIC-06 | Signalements | Declarer un probleme |
-| PED-F-12 | PED-EPIC-06 | Traitement des incidents | Resoudre les cas litigieux |
-| PED-F-13 | PED-EPIC-07 | Back-office admin | Superviser les objets metier |
-| PED-F-14 | PED-EPIC-07 | Actions de moderation | Agir sur les comptes, velos et incidents |
-| PED-F-15 | PED-EPIC-08 | Donnees de demonstration | Fournir des etats reproductibles |
-| PED-F-16 | PED-EPIC-08 | Messages et traces | Rendre les actions comprehensibles et tracables |
+### PED-EPIC-01
 
-## 4. User stories par EPIC
-
-### PED-EPIC-01 - Comptes et acces
-
-#### PED-US-001 - Creer un compte membre
+#### PED-US-001 - Creer un compte avec donnees valides
 
 Feature: `PED-F-01`
 
-Story: En tant que visiteur, je veux creer un compte avec mes informations de base afin de pouvoir utiliser Pedalio comme membre.
+*Titre :* Creer un compte avec donnees valides
 
-Criteres d'acceptation:
+*En tant que* visiteur
 
-- un visiteur peut acceder au formulaire d'inscription;
-- l'email, le mot de passe et le nom affiche sont obligatoires;
-- un email deja utilise est refuse;
-- un compte cree avec des donnees valides est actif par defaut;
-- un message confirme la creation du compte.
+*Je veux* creer un compte avec mes informations de base
 
-Angles de test:
+*Afin de* devenir membre de Pedalio
 
-- champs vides;
-- email invalide;
-- doublon d'email;
-- mot de passe trop court;
-- creation nominale.
+*Scenario 1 : cas nominal*
 
-#### PED-US-002 - Se connecter et se deconnecter
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le visiteur renseigne un email unique, un mot de passe valide et un nom affiche puis valide le formulaire
+- *Alors* un compte actif est cree et un message de confirmation est affiche
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le visiteur laisse un champ obligatoire vide ou saisit un email invalide
+- *Alors* la creation est bloquee et les erreurs sont affichees
+
+#### PED-US-002 - Refuser un email deja utilise
 
 Feature: `PED-F-01`
 
-Story: En tant que membre, je veux me connecter et me deconnecter afin d'acceder a mes fonctionnalites de maniere controlee.
+*Titre :* Refuser un email deja utilise
 
-Criteres d'acceptation:
+*En tant que* visiteur
 
-- un membre actif peut se connecter avec des identifiants valides;
-- des identifiants invalides sont refuses;
-- un membre connecte voit une navigation adaptee;
-- un membre peut se deconnecter;
-- les pages reservees ne sont plus accessibles apres deconnexion.
+*Je veux* etre averti si mon email est deja utilise
 
-Angles de test:
+*Afin de* eviter la creation de comptes doublons
 
-- mauvais mot de passe;
-- email inconnu;
-- retour navigateur apres deconnexion;
-- tentative d'acces direct a une page membre.
+*Scenario 1 : cas nominal*
 
-#### PED-US-003 - Gerer son profil
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le visiteur saisit un email deja associe a un compte existant
+- *Alors* le formulaire refuse la creation et indique que l email est indisponible
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le visiteur corrige l email avec une adresse unique
+- *Alors* la creation peut etre relancee sans perdre les autres champs valides
+
+#### PED-US-003 - Se connecter
+
+Feature: `PED-F-01`
+
+*Titre :* Se connecter
+
+*En tant que* membre actif
+
+*Je veux* me connecter avec mes identifiants
+
+*Afin de* acceder aux fonctionnalites reservees
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre saisit un email connu et un mot de passe correct
+- *Alors* la session est ouverte et la navigation membre est affichee
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre saisit un mot de passe incorrect ou un email inconnu
+- *Alors* la connexion est refusee sans ouvrir de session
+
+#### PED-US-004 - Se deconnecter
+
+Feature: `PED-F-01`
+
+*Titre :* Se deconnecter
+
+*En tant que* membre connecte
+
+*Je veux* me deconnecter
+
+*Afin de* quitter proprement mon espace membre
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre clique sur la commande de deconnexion
+- *Alors* la session est fermee et les pages reservees ne sont plus accessibles
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre utilise le bouton retour du navigateur apres deconnexion
+- *Alors* les pages reservees restent protegees
+
+#### PED-US-005 - Consulter son profil
 
 Feature: `PED-F-02`
 
-Story: En tant que membre, je veux consulter et modifier mon profil afin de maintenir mes informations de contact et mon secteur principal.
+*Titre :* Consulter son profil
 
-Criteres d'acceptation:
+*En tant que* membre connecte
 
-- un membre connecte peut voir son profil;
-- le nom affiche et le secteur principal peuvent etre modifies;
-- l'email ne peut pas etre remplace par un email deja utilise;
-- les erreurs de validation sont affichees;
-- les modifications valides sont conservees.
+*Je veux* consulter mon profil
 
-Angles de test:
+*Afin de* verifier les informations de mon compte
 
-- edition nominale;
-- champ obligatoire vide;
-- email duplique;
-- telephone optionnel vide;
-- secteur non reconnu.
+*Scenario 1 : cas nominal*
 
-#### PED-US-004 - Bloquer les actions d'un compte suspendu
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre la page profil
+- *Alors* son nom affiche, email, telephone optionnel et secteur principal sont visibles
 
-Feature: `PED-F-02`
+*Scenario 2 : variante ou refus*
 
-Story: En tant qu'administrateur, je veux que les comptes suspendus perdent leurs droits sensibles afin de proteger le service.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un visiteur tente d ouvrir la page profil directement
+- *Alors* l acces est refuse ou redirige vers la connexion
 
-Criteres d'acceptation:
-
-- un compte suspendu ne peut pas demarrer un emprunt;
-- un compte suspendu ne peut pas publier un nouveau velo;
-- un compte suspendu peut voir un message expliquant la restriction;
-- les donnees historiques du compte restent consultables si autorise;
-- la suspension n'accorde aucun droit administrateur.
-
-Angles de test:
-
-- compte suspendu deja connecte;
-- tentative d'emprunt;
-- tentative de creation de velo;
-- consultation historique;
-- message d'erreur.
-
-#### PED-US-005 - Proteger l'acces administrateur
+#### PED-US-006 - Modifier son profil
 
 Feature: `PED-F-02`
 
-Story: En tant qu'administrateur, je veux que les pages d'administration soient reservees aux administrateurs afin d'eviter les actions non autorisees.
+*Titre :* Modifier son profil
 
-Criteres d'acceptation:
+*En tant que* membre connecte
 
-- un administrateur connecte peut acceder a l'administration;
-- un membre standard ne peut pas acceder aux pages admin;
-- un visiteur est redirige ou bloque;
-- une tentative d'acces direct est refusee;
-- le refus d'acces est explicite.
+*Je veux* modifier mon nom affiche, mon telephone et mon secteur
 
-Angles de test:
+*Afin de* maintenir mes informations a jour
 
-- acces direct par URL;
-- membre standard;
-- visiteur;
-- administrateur nominal;
-- navigation apres expiration de session.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-02 - Velos partages
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre modifie des champs valides puis sauvegarde
+- *Alors* les modifications sont conservees et confirmees
 
-#### PED-US-006 - Declarer un velo
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre vide un champ obligatoire ou saisit une valeur non reconnue
+- *Alors* la sauvegarde est refusee avec les erreurs correspondantes
+
+#### PED-US-007 - Refuser un email de profil duplique
+
+Feature: `PED-F-02`
+
+*Titre :* Refuser un email de profil duplique
+
+*En tant que* membre connecte
+
+*Je veux* etre averti si je choisis un email deja utilise
+
+*Afin de* conserver l unicite des comptes
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre remplace son email par une adresse deja prise
+- *Alors* la mise a jour est refusee
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre saisit une adresse unique
+- *Alors* la mise a jour est acceptee
+
+#### PED-US-008 - Proteger l acces administrateur
+
+Feature: `PED-F-02`
+
+*Titre :* Proteger l acces administrateur
+
+*En tant que* administrateur
+
+*Je veux* acceder aux pages d administration
+
+*Afin de* superviser Pedalio
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* un administrateur authentifie ouvre une page admin
+- *Alors* la page est affichee
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un membre standard ou un visiteur saisit l URL admin
+- *Alors* l acces est refuse avec un message explicite
+
+#### PED-US-009 - Bloquer les actions d un compte suspendu
+
+Feature: `PED-F-02`
+
+*Titre :* Bloquer les actions d un compte suspendu
+
+*En tant que* administrateur
+
+*Je veux* que les comptes suspendus perdent leurs droits sensibles
+
+*Afin de* proteger le service
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* un compte suspendu tente de declarer un velo ou de demarrer un emprunt
+- *Alors* l action est bloquee et la restriction est expliquee
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le compte suspendu consulte des informations historiques autorisees
+- *Alors* la consultation reste possible selon les droits prevus
+
+### PED-EPIC-02
+
+#### PED-US-010 - Ouvrir le formulaire de declaration de velo
 
 Feature: `PED-F-03`
 
-Story: En tant que membre, je veux declarer un velo afin de le mettre a disposition de la communaute.
+*Titre :* Ouvrir le formulaire de declaration de velo
 
-Criteres d'acceptation:
+*En tant que* membre actif
 
-- un membre actif peut ouvrir le formulaire de declaration;
-- le nom, le type, la taille, l'etat et le secteur sont obligatoires;
-- une description peut etre ajoutee;
-- un velo valide est cree avec le membre comme proprietaire;
-- un velo incomplet reste en brouillon ou est refuse selon la regle retenue.
+*Je veux* ouvrir le formulaire de declaration
 
-Angles de test:
+*Afin de* preparer la mise a disposition d un velo
 
-- creation nominale;
-- champs obligatoires manquants;
-- valeurs invalides de taille;
-- description longue;
-- compte suspendu.
+*Scenario 1 : cas nominal*
 
-#### PED-US-007 - Modifier un velo proprietaire
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre actif accede a la declaration
+- *Alors* les champs attendus sont affiches
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un compte suspendu tente d acceder au formulaire
+- *Alors* l acces a la creation est refuse
+
+#### PED-US-011 - Enregistrer un velo valide
 
 Feature: `PED-F-03`
 
-Story: En tant que proprietaire, je veux modifier les informations de mon velo afin de maintenir une fiche fiable.
+*Titre :* Enregistrer un velo valide
 
-Criteres d'acceptation:
+*En tant que* membre actif
 
-- le proprietaire peut modifier son velo hors contraintes de statut;
-- un autre membre ne peut pas modifier ce velo;
-- les champs obligatoires restent valides apres edition;
-- les modifications sont visibles sur la fiche velo;
-- les changements invalides sont refuses.
+*Je veux* declarer un velo avec ses caracteristiques
 
-Angles de test:
+*Afin de* le partager avec la communaute
 
-- edition par proprietaire;
-- edition par autre membre;
-- edition d'un velo emprunte;
-- suppression d'un champ obligatoire;
-- modification du secteur.
+*Scenario 1 : cas nominal*
 
-#### PED-US-008 - Publier un velo disponible
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre renseigne nom, type, taille, etat et secteur puis sauvegarde
+- *Alors* le velo est cree avec ce membre comme proprietaire
 
-Feature: `PED-F-04`
+*Scenario 2 : variante ou refus*
 
-Story: En tant que proprietaire, je veux publier mon velo lorsqu'il est complet afin qu'il apparaisse dans le catalogue.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre omet un champ obligatoire
+- *Alors* le velo n est pas publie et les erreurs sont affichees
 
-Criteres d'acceptation:
+#### PED-US-012 - Modifier un velo proprietaire
 
-- un velo complet peut passer au statut disponible;
-- un velo incomplet ne peut pas etre publie;
-- un velo disponible apparait dans le catalogue;
-- un velo disponible contribue a l'eligibilite gratuite du proprietaire;
-- une publication reussie affiche une confirmation.
+Feature: `PED-F-03`
 
-Angles de test:
+*Titre :* Modifier un velo proprietaire
 
-- velo complet;
-- velo sans secteur;
-- velo sans etat;
-- apparition catalogue;
-- recalcul de l'eligibilite.
+*En tant que* proprietaire
 
-#### PED-US-009 - Retirer un velo
+*Je veux* modifier les informations de mon velo
 
-Feature: `PED-F-04`
+*Afin de* maintenir une fiche fiable
 
-Story: En tant que proprietaire, je veux retirer mon velo du partage afin qu'il ne soit plus empruntable.
+*Scenario 1 : cas nominal*
 
-Criteres d'acceptation:
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire modifie une description, une taille ou un secteur valide
+- *Alors* la fiche du velo est mise a jour
 
-- le proprietaire peut retirer un velo disponible;
-- un velo retire n'apparait plus comme empruntable;
-- un velo avec emprunt actif ne peut pas etre retire sans resolution;
-- le retrait du dernier velo eligible retire l'acces gratuit;
-- l'historique du velo reste conserve.
+*Scenario 2 : variante ou refus*
 
-Angles de test:
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un autre membre tente de modifier ce velo
+- *Alors* l action est refusee
 
-- retrait nominal;
-- retrait pendant emprunt actif;
-- retrait du dernier velo;
-- affichage catalogue;
-- historique apres retrait.
-
-#### PED-US-010 - Mettre un velo en maintenance
+#### PED-US-013 - Publier un velo complet
 
 Feature: `PED-F-04`
 
-Story: En tant que proprietaire, je veux mettre mon velo en maintenance afin de bloquer temporairement son emprunt.
+*Titre :* Publier un velo complet
 
-Criteres d'acceptation:
+*En tant que* proprietaire
 
-- un velo disponible peut passer en maintenance;
-- un velo en maintenance n'est pas empruntable;
-- un velo en maintenance ne contribue pas a l'eligibilite gratuite si la regle d'eligibilite exige la disponibilite;
-- le proprietaire peut le rendre de nouveau disponible si les conditions sont valides;
-- une action non autorisee affiche une erreur.
+*Je veux* publier mon velo complet
 
-Angles de test:
+*Afin de* le rendre visible dans le catalogue
 
-- disponible vers maintenance;
-- maintenance vers disponible;
-- maintenance pendant emprunt;
-- recalcul eligibilite;
-- affichage catalogue.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-03 - Catalogue et disponibilite
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire publie un velo dont les champs requis sont valides
+- *Alors* le statut devient disponible et le velo apparait au catalogue
 
-#### PED-US-011 - Consulter le catalogue des velos disponibles
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le velo est incomplet
+- *Alors* la publication est refusee avec la liste des informations manquantes
+
+#### PED-US-014 - Retirer un velo du partage
+
+Feature: `PED-F-04`
+
+*Titre :* Retirer un velo du partage
+
+*En tant que* proprietaire
+
+*Je veux* retirer mon velo du partage
+
+*Afin de* le rendre non empruntable
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire retire un velo disponible
+- *Alors* le velo disparait des options empruntables et l historique reste conserve
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le velo a un emprunt actif
+- *Alors* le retrait est refuse ou redirige vers une resolution
+
+#### PED-US-015 - Mettre un velo en maintenance
+
+Feature: `PED-F-04`
+
+*Titre :* Mettre un velo en maintenance
+
+*En tant que* proprietaire
+
+*Je veux* mettre mon velo en maintenance
+
+*Afin de* bloquer temporairement les emprunts
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire passe un velo disponible en maintenance
+- *Alors* le velo n est plus empruntable et ne compte plus pour l eligibilite gratuite
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le proprietaire tente cette action pendant un emprunt actif
+- *Alors* l action est refusee
+
+#### PED-US-016 - Remettre un velo disponible apres maintenance
+
+Feature: `PED-F-04`
+
+*Titre :* Remettre un velo disponible apres maintenance
+
+*En tant que* proprietaire
+
+*Je veux* remettre mon velo en disponibilite
+
+*Afin de* reprendre le partage
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire remet un velo en maintenance au statut disponible
+- *Alors* le velo revient au catalogue si la fiche est complete
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la fiche est devenue incomplete
+- *Alors* le retour en disponibilite est refuse
+
+### PED-EPIC-03
+
+#### PED-US-017 - Afficher le catalogue des velos disponibles
 
 Feature: `PED-F-05`
 
-Story: En tant que membre, je veux consulter les velos disponibles afin de choisir un velo a emprunter.
+*Titre :* Afficher le catalogue des velos disponibles
 
-Criteres d'acceptation:
+*En tant que* membre connecte
 
-- un membre connecte voit la liste des velos disponibles;
-- les velos suspendus, retires, en maintenance ou empruntes ne sont pas proposes comme empruntables;
-- chaque resultat affiche les informations utiles;
-- un catalogue vide affiche un message clair;
-- la liste ne propose pas le velo du membre comme empruntable pour lui.
+*Je veux* voir les velos disponibles
 
-Angles de test:
+*Afin de* choisir un velo a emprunter
 
-- liste nominale;
-- aucun velo disponible;
-- velo du proprietaire;
-- velo suspendu;
-- statut emprunte.
+*Scenario 1 : cas nominal*
 
-#### PED-US-012 - Filtrer les velos
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre le catalogue avec des velos disponibles
+- *Alors* la liste affiche les informations utiles des velos empruntables
 
-Feature: `PED-F-06`
+*Scenario 2 : variante ou refus*
 
-Story: En tant que membre, je veux filtrer les velos par secteur, type, taille et etat afin de trouver une option adaptee.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* des velos sont retires, suspendus, en maintenance ou empruntes
+- *Alors* ils ne sont pas proposes comme empruntables
 
-Criteres d'acceptation:
-
-- chaque filtre peut etre applique seul;
-- plusieurs filtres peuvent etre combines;
-- les resultats correspondent aux criteres;
-- un resultat vide est signale;
-- la suppression des filtres restaure une liste coherente.
-
-Angles de test:
-
-- filtre secteur;
-- filtres combines;
-- valeur inexistante;
-- reset des filtres;
-- coherence entre liste et fiche.
-
-#### PED-US-013 - Consulter une fiche velo
-
-Feature: `PED-F-06`
-
-Story: En tant que membre, je veux consulter la fiche d'un velo afin de verifier ses informations avant emprunt.
-
-Criteres d'acceptation:
-
-- la fiche affiche le nom, type, taille, etat, secteur, description et statut utile;
-- l'action d'emprunt est visible seulement si le velo est empruntable par ce membre;
-- un velo non empruntable explique la raison d'indisponibilite;
-- un visiteur ne peut pas demarrer un emprunt depuis la fiche;
-- la fiche reste consultable selon les regles de visibilite retenues.
-
-Angles de test:
-
-- fiche velo disponible;
-- fiche velo indisponible;
-- proprietaire consultant son velo;
-- visiteur;
-- statut change entre liste et fiche.
-
-#### PED-US-014 - Eviter les emprunts sur disponibilite obsolette
+#### PED-US-018 - Afficher un catalogue vide
 
 Feature: `PED-F-05`
 
-Story: En tant que membre, je veux etre informe si un velo devient indisponible afin d'eviter de demarrer un emprunt impossible.
+*Titre :* Afficher un catalogue vide
 
-Criteres d'acceptation:
+*En tant que* membre connecte
 
-- l'application reverifie la disponibilite au moment de l'emprunt;
-- un velo devenu indisponible bloque l'action;
-- un message indique que le velo n'est plus disponible;
-- le statut affiche est mis a jour ou la page invite a rafraichir;
-- aucun emprunt n'est cree dans ce cas.
+*Je veux* comprendre qu aucun velo n est disponible
 
-Angles de test:
+*Afin de* eviter une liste ambigue
 
-- deux membres sur le meme velo;
-- statut change avant validation;
-- message d'erreur;
-- absence de creation d'emprunt;
-- retour au catalogue.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-04 - Emprunts et restitutions
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre le catalogue sans velo disponible
+- *Alors* un message clair indique l absence de resultats
 
-#### PED-US-015 - Demarrer un emprunt
+*Scenario 2 : variante ou refus*
 
-Feature: `PED-F-07`
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* des filtres provoquent une liste vide
+- *Alors* le message distingue l absence de resultats filtres
 
-Story: En tant que membre eligible, je veux demarrer un emprunt sur un velo disponible afin de l'utiliser temporairement.
+#### PED-US-019 - Filtrer les velos
 
-Criteres d'acceptation:
+Feature: `PED-F-06`
 
-- le membre doit etre authentifie et actif;
-- le velo doit etre disponible et appartenir a un autre membre;
-- l'eligibilite est verifiee avant creation;
-- un emprunt actif est cree avec date de debut et retour prevu;
-- le velo passe dans un statut non disponible.
+*Titre :* Filtrer les velos
 
-Angles de test:
+*En tant que* membre connecte
 
-- emprunt nominal;
-- non eligible;
-- propre velo;
-- velo deja emprunte;
-- compte suspendu.
+*Je veux* filtrer par secteur, type, taille et etat
 
-#### PED-US-016 - Bloquer les emprunts incompatibles
+*Afin de* trouver une option adaptee
 
-Feature: `PED-F-07`
+*Scenario 1 : cas nominal*
 
-Story: En tant que service, je veux bloquer les emprunts incoherents afin de proteger la coherence des donnees.
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre applique un filtre
+- *Alors* la liste ne contient que les velos correspondants
 
-Criteres d'acceptation:
+*Scenario 2 : variante ou refus*
 
-- un membre avec emprunt actif bloquant ne peut pas demarrer un nouvel emprunt si la regle le prevoit;
-- un velo en incident bloquant ne peut pas etre emprunte;
-- un velo suspendu ne peut pas etre emprunte;
-- un emprunt refuse ne modifie pas le statut du velo;
-- le motif de refus est visible.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre combine plusieurs filtres
+- *Alors* les resultats respectent tous les criteres
 
-Angles de test:
+#### PED-US-020 - Reinitialiser les filtres du catalogue
 
-- emprunt actif existant;
-- velo en incident;
-- velo suspendu;
-- refus sans effet de bord;
-- message de refus.
+Feature: `PED-F-06`
 
-#### PED-US-017 - Restituer un velo
+*Titre :* Reinitialiser les filtres du catalogue
 
-Feature: `PED-F-08`
+*En tant que* membre connecte
 
-Story: En tant qu'emprunteur, je veux restituer un velo afin de terminer mon emprunt.
+*Je veux* retirer les filtres appliques
 
-Criteres d'acceptation:
+*Afin de* retrouver la liste complete
 
-- seul l'emprunteur ou un administrateur peut initier la restitution selon la regle retenue;
-- une restitution concerne un emprunt actif;
-- la date de restitution est enregistree;
-- l'emprunt passe a restitue ou cloture selon le workflow retenu;
-- le velo redevient disponible si aucun incident ne bloque.
+*Scenario 1 : cas nominal*
 
-Angles de test:
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre clique sur la reinitialisation des filtres
+- *Alors* le catalogue revient a son etat coherent initial
 
-- restitution nominale;
-- restitution par autre membre;
-- restitution sans emprunt actif;
-- restitution avec incident;
-- retard.
+*Scenario 2 : variante ou refus*
 
-#### PED-US-018 - Consulter l'historique des emprunts
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la liste filtree etait vide
+- *Alors* la reinitialisation affiche de nouveau les velos disponibles
 
-Feature: `PED-F-08`
+#### PED-US-021 - Consulter une fiche velo
 
-Story: En tant que membre, je veux consulter mon historique d'emprunts et de prets afin de suivre mon activite.
+Feature: `PED-F-06`
 
-Criteres d'acceptation:
+*Titre :* Consulter une fiche velo
 
-- un membre voit ses emprunts passes et actifs;
-- un proprietaire voit les prets de ses velos;
-- les statuts et dates principales sont affiches;
-- un membre ne voit pas l'historique prive des autres membres;
-- un historique vide affiche un message clair.
+*En tant que* membre connecte
 
-Angles de test:
+*Je veux* ouvrir la fiche detaillee d un velo
 
-- emprunteur avec historique;
-- proprietaire avec prets;
-- membre sans historique;
-- acces a l'historique d'autrui;
-- statut incident.
+*Afin de* verifier ses informations avant emprunt
 
-#### PED-US-019 - Annuler un emprunt non actif
+*Scenario 1 : cas nominal*
 
-Feature: `PED-F-08`
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre une fiche depuis le catalogue
+- *Alors* nom, type, taille, etat, secteur, description et statut sont visibles
 
-Story: En tant que membre, je veux annuler une demande non encore active afin de liberer le velo sans incident.
+*Scenario 2 : variante ou refus*
 
-Criteres d'acceptation:
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le velo devient indisponible avant consultation
+- *Alors* la fiche affiche le statut actuel et explique l indisponibilite
 
-- une demande peut etre annulee avant activation;
-- un emprunt actif ne peut pas etre annule comme une simple demande;
-- l'annulation libere le velo si aucun autre blocage n'existe;
-- l'historique conserve l'annulation;
-- le proprietaire peut voir l'annulation si pertinent.
+#### PED-US-022 - Afficher l action d emprunt selon eligibilite
 
-Angles de test:
+Feature: `PED-F-06`
 
-- annulation nominale;
-- annulation d'un emprunt actif;
-- historique;
-- statut velo;
-- droits de l'auteur.
+*Titre :* Afficher l action d emprunt selon eligibilite
 
-### PED-EPIC-05 - Eligibilite et abonnement
+*En tant que* membre connecte
 
-#### PED-US-020 - Calculer l'eligibilite gratuite d'un preteur
+*Je veux* voir si je peux emprunter depuis la fiche
 
-Feature: `PED-F-09`
+*Afin de* comprendre l action disponible
 
-Story: En tant que membre preteur, je veux beneficier automatiquement de l'acces gratuit lorsque je mets un velo eligible a disposition.
+*Scenario 1 : cas nominal*
 
-Criteres d'acceptation:
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre eligible consulte un velo empruntable qui ne lui appartient pas
+- *Alors* l action d emprunt est disponible
 
-- un membre avec au moins un velo eligible est considere preteur eligible;
-- un velo retire, suspendu ou en maintenance ne compte pas si la regle l'exclut;
-- le statut d'eligibilite est recalcule apres changement de statut d'un velo;
-- l'explication d'eligibilite est visible;
-- l'eligibilite gratuite autorise l'emprunt sans abonnement actif.
+*Scenario 2 : variante ou refus*
 
-Angles de test:
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre n est pas eligible ou consulte son propre velo
+- *Alors* l action est masquee ou desactivee avec une raison
 
-- premier velo disponible;
-- dernier velo retire;
-- velo suspendu;
-- maintenance;
-- emprunt sans abonnement.
+#### PED-US-023 - Reverifier la disponibilite avant emprunt
 
-#### PED-US-021 - Bloquer un non preteur sans abonnement
+Feature: `PED-F-05`
+
+*Titre :* Reverifier la disponibilite avant emprunt
+
+*En tant que* membre eligible
+
+*Je veux* etre informe si le velo devient indisponible
+
+*Afin de* eviter un emprunt impossible
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* deux membres tentent d emprunter le meme velo
+- *Alors* seul le premier emprunt valide est cree
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le velo change de statut avant validation
+- *Alors* l action est bloquee et aucun emprunt n est cree
+
+### PED-EPIC-05
+
+#### PED-US-024 - Calculer l eligibilite gratuite
 
 Feature: `PED-F-09`
 
-Story: En tant que membre non preteur, je veux savoir pourquoi je ne peux pas emprunter sans abonnement afin de comprendre l'action attendue.
+*Titre :* Calculer l eligibilite gratuite
 
-Criteres d'acceptation:
+*En tant que* membre preteur
 
-- un membre sans velo eligible et sans abonnement actif est non eligible;
-- une tentative d'emprunt est bloquee;
-- un message explique qu'un abonnement est requis;
-- l'application propose l'acces au parcours d'abonnement;
-- aucun emprunt n'est cree.
+*Je veux* beneficier automatiquement de l acces gratuit
 
-Angles de test:
+*Afin de* emprunter sans abonnement actif
 
-- non preteur sans abonnement;
-- tentative depuis fiche velo;
-- message;
-- redirection abonnement;
-- absence d'effet sur le velo.
+*Scenario 1 : cas nominal*
 
-#### PED-US-022 - Souscrire un abonnement simule
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre possede au moins un velo disponible eligible
+- *Alors* son statut d eligibilite gratuite devient actif
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* son dernier velo eligible est retire, suspendu ou en maintenance
+- *Alors* l eligibilite gratuite est retiree
+
+#### PED-US-025 - Afficher l explication d eligibilite
+
+Feature: `PED-F-09`
+
+*Titre :* Afficher l explication d eligibilite
+
+*En tant que* membre connecte
+
+*Je veux* comprendre pourquoi je suis eligible ou non
+
+*Afin de* savoir quelle action effectuer
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre eligible consulte son statut
+- *Alors* l application indique que son velo disponible donne l acces gratuit
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre non eligible consulte son statut
+- *Alors* l application explique qu il doit partager un velo eligible ou s abonner
+
+#### PED-US-026 - Bloquer un non preteur sans abonnement
+
+Feature: `PED-F-09`
+
+*Titre :* Bloquer un non preteur sans abonnement
+
+*En tant que* membre non preteur
+
+*Je veux* etre bloque clairement si je n ai pas d abonnement
+
+*Afin de* comprendre la regle d acces
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre sans velo eligible et sans abonnement tente d emprunter
+- *Alors* l emprunt est refuse et un lien vers l abonnement est propose
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre devient eligible ensuite
+- *Alors* une nouvelle tentative peut aboutir
+
+#### PED-US-027 - Souscrire un abonnement simule
 
 Feature: `PED-F-10`
 
-Story: En tant que membre non preteur, je veux souscrire un abonnement mensuel simule afin de pouvoir emprunter des velos.
+*Titre :* Souscrire un abonnement simule
 
-Criteres d'acceptation:
+*En tant que* membre non preteur
 
-- un membre non preteur peut lancer une souscription;
-- un paiement simule reussi active l'abonnement;
-- la date de debut et la date d'expiration sont conservees;
-- un abonnement actif autorise l'emprunt si les autres conditions sont valides;
-- un message confirme l'activation.
+*Je veux* souscrire un abonnement mensuel simule
 
-Angles de test:
+*Afin de* pouvoir emprunter des velos
 
-- paiement reussi;
-- dates d'abonnement;
-- emprunt apres souscription;
-- membre deja preteur;
-- souscription double.
+*Scenario 1 : cas nominal*
 
-#### PED-US-023 - Gerer un paiement refuse
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre confirme une souscription simulee acceptee
+- *Alors* un abonnement actif est cree avec dates de debut et de fin
 
-Feature: `PED-F-10`
+*Scenario 2 : variante ou refus*
 
-Story: En tant que membre non preteur, je veux etre informe si mon paiement est refuse afin de comprendre pourquoi l'abonnement n'est pas actif.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre possede deja un abonnement actif
+- *Alors* la double souscription est bloquee ou expliquee
 
-Criteres d'acceptation:
-
-- un paiement simule refuse n'active pas l'abonnement;
-- le statut "paiement en echec" est visible;
-- l'emprunt reste bloque;
-- le membre peut retenter le paiement;
-- l'echec est trace dans l'historique ou le journal pertinent.
-
-Angles de test:
-
-- paiement refuse;
-- retentative reussie;
-- emprunt apres refus;
-- statut affiche;
-- trace d'echec.
-
-#### PED-US-024 - Expirer un abonnement
+#### PED-US-028 - Gerer un paiement refuse
 
 Feature: `PED-F-10`
 
-Story: En tant que service, je veux qu'un abonnement expire a la fin de sa periode afin de bloquer les emprunts non couverts.
+*Titre :* Gerer un paiement refuse
 
-Criteres d'acceptation:
+*En tant que* membre non preteur
 
-- un abonnement a une date d'expiration;
-- un abonnement expire n'autorise plus l'emprunt;
-- le statut expire est visible;
-- un membre peut renouveler ou relancer une souscription;
-- un membre devenu preteur eligible peut emprunter meme si son abonnement expire.
+*Je veux* etre informe si mon paiement est refuse
 
-Angles de test:
+*Afin de* corriger la situation
 
-- date expiree;
-- date encore active;
-- renouvellement;
-- membre preteur avec abonnement expire;
-- message d'expiration.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-06 - Incidents et moderation
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* la simulation renvoie un paiement refuse
+- *Alors* aucun abonnement actif n est cree et le refus est affiche
 
-#### PED-US-025 - Signaler un probleme sur un velo
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre relance une simulation acceptee
+- *Alors* l abonnement est active
+
+#### PED-US-029 - Expirer un abonnement
+
+Feature: `PED-F-10`
+
+*Titre :* Expirer un abonnement
+
+*En tant que* service
+
+*Je veux* expirer les abonnements en fin de periode
+
+*Afin de* appliquer correctement les droits d emprunt
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* la date de fin d abonnement est depassee
+- *Alors* l abonnement passe expire et ne donne plus l acces payant
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre est aussi preteur eligible
+- *Alors* l acces gratuit reste possible malgre l abonnement expire
+
+#### PED-US-030 - Renouveler un abonnement expire
+
+Feature: `PED-F-10`
+
+*Titre :* Renouveler un abonnement expire
+
+*En tant que* membre non preteur
+
+*Je veux* renouveler un abonnement expire
+
+*Afin de* retrouver l acces payant
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre renouvelle apres expiration avec paiement accepte
+- *Alors* une nouvelle periode active est enregistree
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le paiement de renouvellement est refuse
+- *Alors* l ancien abonnement reste expire
+
+### PED-EPIC-04
+
+#### PED-US-031 - Creer une demande d emprunt
+
+Feature: `PED-F-07`
+
+*Titre :* Creer une demande d emprunt
+
+*En tant que* membre eligible
+
+*Je veux* demander l emprunt d un velo disponible
+
+*Afin de* initier le parcours sans ambiguite
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre eligible clique sur emprunter
+- *Alors* une demande d emprunt est creee et le velo est reserve selon le workflow
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre n est pas eligible
+- *Alors* la demande n est pas creee
+
+#### PED-US-032 - Annuler une demande non active
+
+Feature: `PED-F-08`
+
+*Titre :* Annuler une demande non active
+
+*En tant que* membre demandeur
+
+*Je veux* annuler une demande non encore active
+
+*Afin de* liberer le velo sans incident
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le demandeur annule une demande en attente
+- *Alors* la demande passe annulee et le velo est libere
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la demande est deja active
+- *Alors* l annulation simple est refusee
+
+#### PED-US-033 - Activer un emprunt
+
+Feature: `PED-F-07`
+
+*Titre :* Activer un emprunt
+
+*En tant que* membre eligible
+
+*Je veux* activer un emprunt valide
+
+*Afin de* utiliser temporairement le velo
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* la demande valide est confirmee selon le workflow
+- *Alors* un emprunt actif est cree avec date de debut et retour prevu
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le velo n est plus disponible au moment de l activation
+- *Alors* l activation est refusee
+
+#### PED-US-034 - Bloquer l emprunt de son propre velo
+
+Feature: `PED-F-07`
+
+*Titre :* Bloquer l emprunt de son propre velo
+
+*En tant que* membre proprietaire
+
+*Je veux* etre empeche d emprunter mon propre velo
+
+*Afin de* garder des donnees coherentes
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire tente d emprunter son propre velo
+- *Alors* l action est refusee avec un motif explicite
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un autre membre eligible tente le meme velo disponible
+- *Alors* l emprunt peut etre lance
+
+#### PED-US-035 - Bloquer un nouvel emprunt incompatible
+
+Feature: `PED-F-07`
+
+*Titre :* Bloquer un nouvel emprunt incompatible
+
+*En tant que* membre connecte
+
+*Je veux* etre bloque si un emprunt actif m empeche d en ouvrir un autre
+
+*Afin de* respecter la regle de cumul
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre a deja un emprunt actif bloquant
+- *Alors* la creation d un nouvel emprunt est refusee
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* l emprunt precedent est restitue
+- *Alors* une nouvelle demande peut etre creee
+
+#### PED-US-036 - Restituer un velo
+
+Feature: `PED-F-08`
+
+*Titre :* Restituer un velo
+
+*En tant que* emprunteur
+
+*Je veux* restituer un velo
+
+*Afin de* terminer mon emprunt
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l emprunteur restitue un emprunt actif sans incident
+- *Alors* la date de restitution est enregistree et le velo redevient disponible
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un autre membre tente de restituer cet emprunt
+- *Alors* l action est refusee
+
+#### PED-US-037 - Restituer avec incident ouvert
+
+Feature: `PED-F-08`
+
+*Titre :* Restituer avec incident ouvert
+
+*En tant que* emprunteur
+
+*Je veux* declarer un probleme lors de la restitution
+
+*Afin de* eviter une remise en circulation dangereuse
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l emprunteur restitue en signalant un incident
+- *Alors* l emprunt est cloture ou bloque selon la regle et le velo ne redevient pas disponible
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* l incident est resolu par un administrateur
+- *Alors* le statut final du velo est applique
+
+#### PED-US-038 - Consulter son historique d emprunts
+
+Feature: `PED-F-08`
+
+*Titre :* Consulter son historique d emprunts
+
+*En tant que* membre connecte
+
+*Je veux* voir mes emprunts passes et actifs
+
+*Afin de* suivre mon activite
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre son historique
+- *Alors* ses emprunts et leurs statuts sont listes
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre tente d ouvrir l historique prive d un autre membre
+- *Alors* l acces est refuse
+
+#### PED-US-039 - Consulter l historique de pret de ses velos
+
+Feature: `PED-F-08`
+
+*Titre :* Consulter l historique de pret de ses velos
+
+*En tant que* proprietaire
+
+*Je veux* voir les prets de mes velos
+
+*Afin de* suivre l utilisation de mes biens
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le proprietaire consulte l historique d un de ses velos
+- *Alors* les emprunts lies au velo sont visibles
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un autre membre tente de consulter cet historique proprietaire
+- *Alors* les donnees privees ne sont pas exposees
+
+### PED-EPIC-06
+
+#### PED-US-040 - Signaler un probleme sur un velo
 
 Feature: `PED-F-11`
 
-Story: En tant que membre, je veux signaler un probleme sur un velo afin qu'il soit examine.
+*Titre :* Signaler un probleme sur un velo
 
-Criteres d'acceptation:
+*En tant que* membre connecte
 
-- un membre peut ouvrir un signalement sur un velo visible ou emprunte selon la regle retenue;
-- une categorie de probleme est obligatoire;
-- une description peut etre fournie;
-- le signalement est cree au statut ouvert;
-- le velo peut etre marque comme a verifier si la categorie le requiert.
+*Je veux* signaler un probleme sur une fiche velo
 
-Angles de test:
+*Afin de* faire examiner le velo
 
-- signalement nominal;
-- categorie manquante;
-- velo inexistant;
-- signalement par proprietaire;
-- impact sur disponibilite.
+*Scenario 1 : cas nominal*
 
-#### PED-US-026 - Signaler un incident d'emprunt
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre renseigne une categorie et une description
+- *Alors* un signalement est cree et visible pour traitement
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la categorie est absente
+- *Alors* la creation est refusee
+
+#### PED-US-041 - Signaler un incident d emprunt
 
 Feature: `PED-F-11`
 
-Story: En tant qu'emprunteur ou proprietaire concerne, je veux signaler un incident d'emprunt afin de bloquer la cloture normale si necessaire.
+*Titre :* Signaler un incident d emprunt
 
-Criteres d'acceptation:
+*En tant que* emprunteur ou proprietaire concerne
 
-- l'incident est rattache a un emprunt existant;
-- seuls les acteurs concernes ou un administrateur peuvent le creer;
-- l'emprunt passe en incident si le probleme est bloquant;
-- le velo devient indisponible si necessaire;
-- une trace est visible dans l'historique.
+*Je veux* signaler un incident rattache a un emprunt
 
-Angles de test:
+*Afin de* bloquer une cloture normale si necessaire
 
-- incident par emprunteur;
-- incident par proprietaire;
-- autre membre refuse;
-- emprunt inexistant;
-- effet sur statut velo.
+*Scenario 1 : cas nominal*
 
-#### PED-US-027 - Traiter un incident
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* un acteur concerne signale un incident sur l emprunt
+- *Alors* l incident est rattache a l emprunt et le statut devient a traiter
 
-Feature: `PED-F-12`
+*Scenario 2 : variante ou refus*
 
-Story: En tant qu'administrateur, je veux traiter un incident afin de restaurer ou maintenir les bons statuts.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un membre non concerne tente de signaler sur cet emprunt
+- *Alors* l action est refusee
 
-Criteres d'acceptation:
-
-- un administrateur peut passer un incident ouvert en cours;
-- un administrateur peut le resoudre ou le rejeter;
-- la resolution peut rendre le velo disponible ou le maintenir en maintenance;
-- la decision est visible dans l'historique;
-- un membre standard ne peut pas traiter l'incident.
-
-Angles de test:
-
-- resolution nominale;
-- rejet;
-- maintien maintenance;
-- membre standard;
-- historique.
-
-#### PED-US-028 - Suspendre un velo suite a probleme
+#### PED-US-042 - Consulter les incidents a traiter
 
 Feature: `PED-F-12`
 
-Story: En tant qu'administrateur, je veux suspendre un velo problematique afin de le retirer temporairement du partage.
+*Titre :* Consulter les incidents a traiter
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- un administrateur peut suspendre un velo;
-- un velo suspendu n'est plus empruntable;
-- un velo suspendu disparait des resultats empruntables;
-- la suspension peut affecter l'eligibilite du proprietaire;
-- la raison de suspension est conservee.
+*Je veux* voir les incidents ouverts
 
-Angles de test:
+*Afin de* prioriser les traitements
 
-- suspension nominale;
-- affichage catalogue;
-- tentative d'emprunt;
-- recalcul eligibilite;
-- raison absente ou longue.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-07 - Administration operationnelle
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur ouvre la liste des incidents
+- *Alors* les incidents ouverts avec velo, emprunt et auteur sont affiches
 
-#### PED-US-029 - Consulter le tableau de bord admin
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un membre standard tente d ouvrir cette liste
+- *Alors* l acces est refuse
+
+#### PED-US-043 - Resoudre un incident
+
+Feature: `PED-F-12`
+
+*Titre :* Resoudre un incident
+
+*En tant que* administrateur
+
+*Je veux* resoudre ou rejeter un incident
+
+*Afin de* restaurer un etat coherent
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur choisit une resolution et saisit une note
+- *Alors* l incident est cloture et les statuts lies sont mis a jour
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la note ou la decision est absente si obligatoire
+- *Alors* la resolution est refusee
+
+#### PED-US-044 - Suspendre un velo suite a probleme
+
+Feature: `PED-F-12`
+
+*Titre :* Suspendre un velo suite a probleme
+
+*En tant que* administrateur
+
+*Je veux* suspendre un velo problematique
+
+*Afin de* le retirer temporairement du partage
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur suspend un velo avec une raison
+- *Alors* le velo sort du catalogue et ne compte plus pour l eligibilite
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* l administrateur reactualise le statut apres resolution
+- *Alors* le velo peut revenir disponible si les conditions sont valides
+
+### PED-EPIC-07
+
+#### PED-US-045 - Consulter le tableau de bord admin
 
 Feature: `PED-F-13`
 
-Story: En tant qu'administrateur, je veux consulter un tableau de bord afin de surveiller les principaux objets du service.
+*Titre :* Consulter le tableau de bord admin
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- le tableau de bord est reserve aux administrateurs;
-- il affiche des compteurs utiles: comptes, velos, emprunts, incidents, abonnements;
-- les compteurs refletent les donnees courantes;
-- une erreur de chargement est geree;
-- un membre standard est bloque.
+*Je veux* consulter un tableau de bord
 
-Angles de test:
+*Afin de* surveiller les principaux objets du service
 
-- admin nominal;
-- membre standard;
-- donnees vides;
-- donnees incoherentes;
-- compteur incident.
+*Scenario 1 : cas nominal*
 
-#### PED-US-030 - Administrer les utilisateurs
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur ouvre le tableau de bord
+- *Alors* des compteurs utilisateurs, velos, emprunts et incidents sont affiches
 
-Feature: `PED-F-13`
+*Scenario 2 : variante ou refus*
 
-Story: En tant qu'administrateur, je veux consulter et filtrer les utilisateurs afin de gerer les comptes du service.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* il n y a aucune donnee
+- *Alors* les compteurs vides restent lisibles
 
-Criteres d'acceptation:
-
-- l'administrateur voit une liste d'utilisateurs;
-- les statuts actif, suspendu et ferme sont visibles;
-- un filtre par statut est disponible;
-- une fiche utilisateur expose les informations utiles sans afficher de secret;
-- les actions sensibles sont reservees aux administrateurs.
-
-Angles de test:
-
-- liste nominale;
-- filtre statut;
-- fiche utilisateur;
-- absence de mot de passe;
-- acces membre refuse.
-
-#### PED-US-031 - Administrer les velos et emprunts
+#### PED-US-046 - Lister les utilisateurs
 
 Feature: `PED-F-13`
 
-Story: En tant qu'administrateur, je veux consulter les velos et emprunts afin d'identifier les situations bloquees.
+*Titre :* Lister les utilisateurs
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- l'administrateur voit les velos avec proprietaire et statut;
-- l'administrateur voit les emprunts avec emprunteur, velo et statut;
-- les filtres par statut sont disponibles;
-- les situations en incident sont identifiables;
-- les donnees detaillees restent coherentes avec les ecrans membres.
+*Je veux* consulter la liste des utilisateurs
 
-Angles de test:
+*Afin de* gerer les comptes
 
-- velo disponible;
-- velo suspendu;
-- emprunt actif;
-- emprunt incident;
-- comparaison avec fiche membre.
+*Scenario 1 : cas nominal*
 
-#### PED-US-032 - Suspendre et reactiver un compte
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur ouvre la liste
+- *Alors* les comptes sont affiches sans information sensible comme le mot de passe
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un membre standard tente d ouvrir la liste
+- *Alors* l acces est refuse
+
+#### PED-US-047 - Filtrer les utilisateurs
+
+Feature: `PED-F-13`
+
+*Titre :* Filtrer les utilisateurs
+
+*En tant que* administrateur
+
+*Je veux* filtrer les utilisateurs par statut ou role
+
+*Afin de* retrouver rapidement un compte
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur applique un filtre de statut
+- *Alors* seuls les comptes correspondants sont affiches
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le filtre ne retourne aucun compte
+- *Alors* un message de resultat vide est affiche
+
+#### PED-US-048 - Suspendre un compte
 
 Feature: `PED-F-14`
 
-Story: En tant qu'administrateur, je veux suspendre ou reactiver un compte afin de gerer les abus ou erreurs de moderation.
+*Titre :* Suspendre un compte
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- un administrateur peut suspendre un compte actif;
-- un compte suspendu perd ses droits sensibles;
-- un administrateur peut reactiver un compte suspendu;
-- la raison et la date de moderation sont conservees;
-- un administrateur ne peut pas se bloquer lui-meme si cette protection est retenue.
+*Je veux* suspendre un compte avec une raison
 
-Angles de test:
+*Afin de* limiter les abus
 
-- suspension nominale;
-- reactiver;
-- droits apres suspension;
-- raison obligatoire;
-- auto-suspension admin.
+*Scenario 1 : cas nominal*
 
-#### PED-US-033 - Forcer la cloture d'un emprunt bloque
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur suspend un membre actif en saisissant une raison
+- *Alors* le compte perd les droits sensibles
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la raison est absente
+- *Alors* la suspension est refusee
+
+#### PED-US-049 - Reactiver un compte
 
 Feature: `PED-F-14`
 
-Story: En tant qu'administrateur, je veux cloturer un emprunt bloque afin de restaurer la coherence entre velo et emprunt.
+*Titre :* Reactiver un compte
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- l'action est reservee aux administrateurs;
-- l'administrateur doit indiquer une raison;
-- l'emprunt passe a un statut final coherent;
-- le velo passe au statut approprie: disponible, maintenance ou suspendu;
-- la cloture forcee est tracee.
+*Je veux* reactiver un compte suspendu
 
-Angles de test:
+*Afin de* corriger une moderation ou restaurer l acces
 
-- cloture forcee disponible;
-- cloture vers maintenance;
-- raison absente;
-- membre standard;
-- historique.
+*Scenario 1 : cas nominal*
 
-### PED-EPIC-08 - Donnees, notifications et testabilite
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur reactive un compte suspendu
+- *Alors* les droits du membre actif sont restaures selon son profil
 
-#### PED-US-034 - Fournir des comptes de demonstration
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le compte n est pas suspendu
+- *Alors* l action est ignoree ou expliquee
+
+#### PED-US-050 - Administrer les velos et emprunts
+
+Feature: `PED-F-13`
+
+*Titre :* Administrer les velos et emprunts
+
+*En tant que* administrateur
+
+*Je veux* consulter les velos et emprunts
+
+*Afin de* identifier les situations bloquees
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur filtre les velos par statut
+- *Alors* la liste affiche les velos et emprunts lies
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un statut change pendant la consultation
+- *Alors* les actions tiennent compte de l etat actuel
+
+#### PED-US-051 - Forcer la cloture d un emprunt bloque
+
+Feature: `PED-F-14`
+
+*Titre :* Forcer la cloture d un emprunt bloque
+
+*En tant que* administrateur
+
+*Je veux* cloturer un emprunt bloque
+
+*Afin de* restaurer la coherence entre velo et emprunt
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur choisit un statut final du velo et saisit une raison
+- *Alors* l emprunt est cloture et le velo prend le statut choisi
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* la raison est absente
+- *Alors* la cloture forcee est refusee
+
+### PED-EPIC-08
+
+#### PED-US-052 - Fournir des comptes de demonstration
 
 Feature: `PED-F-15`
 
-Story: En tant qu'equipe projet, je veux fournir des comptes de demonstration afin de permettre l'execution de tests manuels reproductibles.
+*Titre :* Fournir des comptes de demonstration
 
-Criteres d'acceptation:
+*En tant que* equipe projet
 
-- un compte membre preteur existe;
-- un compte membre non preteur existe;
-- un compte membre suspendu existe;
-- un compte administrateur existe;
-- les identifiants de demonstration sont documentes dans un emplacement adapte lors de l'etape de test.
+*Je veux* fournir des comptes de demonstration
 
-Angles de test:
+*Afin de* executer des tests manuels reproductibles
 
-- connexion par profil;
-- droits par profil;
-- etat suspendu;
-- admin;
-- isolation des donnees.
+*Scenario 1 : cas nominal*
 
-#### PED-US-035 - Fournir des velos de demonstration
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* les donnees de demo sont chargees
+- *Alors* des comptes membre, admin et suspendu sont disponibles
 
-Feature: `PED-F-15`
+*Scenario 2 : variante ou refus*
 
-Story: En tant qu'equipe projet, je veux fournir des velos dans plusieurs statuts afin de tester les parcours de catalogue et d'emprunt.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* les donnees sont chargees une deuxieme fois
+- *Alors* les comptes restent stables sans doublons inutiles
 
-Criteres d'acceptation:
-
-- au moins un velo disponible existe;
-- au moins un velo en maintenance existe;
-- au moins un velo suspendu existe;
-- au moins un velo emprunte existe;
-- les velos couvrent plusieurs secteurs, types et tailles.
-
-Angles de test:
-
-- catalogue;
-- filtres;
-- emprunt impossible;
-- statut suspendu;
-- diversite des donnees.
-
-#### PED-US-036 - Fournir des abonnements de demonstration
+#### PED-US-053 - Fournir des velos de demonstration
 
 Feature: `PED-F-15`
 
-Story: En tant qu'equipe projet, je veux fournir des abonnements dans plusieurs etats afin de tester l'eligibilite payante.
+*Titre :* Fournir des velos de demonstration
 
-Criteres d'acceptation:
+*En tant que* equipe projet
 
-- un membre avec abonnement actif existe;
-- un membre avec abonnement expire existe;
-- un membre avec paiement en echec existe;
-- les dates d'abonnement permettent des tests clairs;
-- les donnees ne contredisent pas les regles de preteur eligible.
+*Je veux* fournir des velos dans plusieurs statuts
 
-Angles de test:
+*Afin de* tester catalogue et emprunts
 
-- abonnement actif;
-- expire;
-- paiement en echec;
-- non preteur;
-- preteur avec abonnement expire.
+*Scenario 1 : cas nominal*
 
-#### PED-US-037 - Afficher des messages apres action
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* les donnees de demo sont chargees
+- *Alors* des velos disponibles, en maintenance, retires et suspendus existent
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un scenario de test utilise ces velos
+- *Alors* les statuts attendus sont reproductibles
+
+#### PED-US-054 - Fournir des abonnements de demonstration
+
+Feature: `PED-F-15`
+
+*Titre :* Fournir des abonnements de demonstration
+
+*En tant que* equipe projet
+
+*Je veux* fournir des abonnements dans plusieurs etats
+
+*Afin de* tester l eligibilite payante
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* les donnees de demo sont chargees
+- *Alors* des abonnements actif, expire et refuse existent
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un test d emprunt utilise chaque etat
+- *Alors* le resultat correspond au statut de l abonnement
+
+#### PED-US-055 - Afficher un message apres action
 
 Feature: `PED-F-16`
 
-Story: En tant que membre, je veux recevoir un message clair apres une action afin de comprendre le resultat.
+*Titre :* Afficher un message apres action
 
-Criteres d'acceptation:
+*En tant que* membre ou administrateur
 
-- une action reussie affiche un message de confirmation;
-- une action refusee affiche le motif;
-- les messages ne revelent pas de donnees sensibles;
-- les messages disparaissent ou restent selon une regle coherente;
-- les messages sont coherents avec l'etat final.
+*Je veux* recevoir un message clair apres une action
 
-Angles de test:
+*Afin de* comprendre le resultat
 
-- confirmation inscription;
-- refus emprunt;
-- paiement refuse;
-- action admin;
-- absence de contradiction.
+*Scenario 1 : cas nominal*
 
-#### PED-US-038 - Conserver une trace minimale des evenements
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* une action reussit
+- *Alors* un message de confirmation indique ce qui a change
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* une action est refusee
+- *Alors* un message explique le motif sans modifier les donnees
+
+#### PED-US-056 - Consulter le journal admin
 
 Feature: `PED-F-16`
 
-Story: En tant qu'administrateur, je veux consulter une trace minimale des evenements afin de comprendre les changements d'etat importants.
+*Titre :* Consulter le journal admin
 
-Criteres d'acceptation:
+*En tant que* administrateur
 
-- les actions importantes creent une trace: emprunt, restitution, paiement, suspension, incident;
-- la trace contient une date, un type d'action et une reference metier;
-- la trace ne contient pas de secret;
-- l'administrateur peut consulter les traces utiles;
-- les traces restent coherentes apres action forcee.
+*Je veux* consulter les evenements importants
 
-Angles de test:
+*Afin de* auditer les changements d etat
 
-- creation emprunt;
-- paiement refuse;
-- suspension;
-- incident resolu;
-- absence de mot de passe ou secret.
+*Scenario 1 : cas nominal*
 
-#### PED-US-039 - Rendre les scenarios de test reproductibles
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* l administrateur ouvre le journal
+- *Alors* les emprunts, paiements, suspensions et resolutions sont visibles
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un evenement contient une donnee sensible
+- *Alors* la donnee sensible n est pas exposee
+
+#### PED-US-057 - Consulter son journal membre limite
+
+Feature: `PED-F-16`
+
+*Titre :* Consulter son journal membre limite
+
+*En tant que* membre connecte
+
+*Je veux* voir les evenements qui me concernent
+
+*Afin de* comprendre mon activite
+
+*Scenario 1 : cas nominal*
+
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* le membre ouvre son journal
+- *Alors* seuls ses velos, emprunts, paiements et incidents sont visibles
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* le membre tente de voir les evenements d autrui
+- *Alors* l acces est refuse ou filtre
+
+#### PED-US-058 - Reinitialiser les donnees de demonstration
 
 Feature: `PED-F-15`
 
-Story: En tant qu'equipe projet, je veux que les donnees de demonstration soient reproductibles afin que plusieurs groupes puissent rejouer les memes scenarios.
+*Titre :* Reinitialiser les donnees de demonstration
 
-Criteres d'acceptation:
+*En tant que* equipe projet
 
-- les donnees initiales peuvent etre rechargees ou documentees;
-- les comptes de test ont des objectifs clairs;
-- les donnees couvrent les cas nominaux, alternatifs et en erreur;
-- les groupes peuvent se repartir des scenarios sans confusion majeure;
-- les anomalies volontaires futures pourront etre reliees a des parcours connus.
+*Je veux* reinitialiser les donnees de test
 
-Angles de test:
+*Afin de* rejouer les memes scenarios
 
-- reinitialisation;
-- coherence apres relance;
-- repartition groupe 5 / groupe 6;
-- scenarios nominaux;
-- scenarios d'erreur.
+*Scenario 1 : cas nominal*
 
-#### PED-US-040 - Documenter les liens story vers tests
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* la reinitialisation est lancee
+- *Alors* les comptes, velos, abonnements et incidents reviennent a un etat connu
+
+*Scenario 2 : variante ou refus*
+
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* des donnees de test avaient ete modifiees
+- *Alors* elles sont remplacees par l etat de reference
+
+#### PED-US-059 - Tracer les liens stories vers tests
 
 Feature: `PED-F-16`
 
-Story: En tant qu'equipe projet, je veux preparer la tracabilite entre user stories et tests afin de faciliter l'execution manuelle.
+*Titre :* Tracer les liens stories vers tests
 
-Criteres d'acceptation:
+*En tant que* equipe projet
 
-- chaque story possede un identifiant stable;
-- chaque story est rattachee a une feature et un EPIC;
-- chaque story contient des criteres d'acceptation testables;
-- chaque story contient des angles de test;
-- la structure peut etre reprise dans Jira ou dans un referentiel de tests.
+*Je veux* documenter les liens entre stories et tests
 
-Angles de test:
+*Afin de* faciliter la tracabilite QAlity
 
-- presence des IDs;
-- rattachement EPIC;
-- criteres testables;
-- couverture par domaine;
-- export futur.
+*Scenario 1 : cas nominal*
 
-## 5. Matrice story vers EPIC
+- *Etant donne* le contexte fonctionnel requis
+- *Lorsque* une story est importee dans Jira
+- *Alors* son identifiant est utilisable dans les cas de test
 
-| Epic | Stories |
-| --- | --- |
-| PED-EPIC-01 | PED-US-001, PED-US-002, PED-US-003, PED-US-004, PED-US-005 |
-| PED-EPIC-02 | PED-US-006, PED-US-007, PED-US-008, PED-US-009, PED-US-010 |
-| PED-EPIC-03 | PED-US-011, PED-US-012, PED-US-013, PED-US-014 |
-| PED-EPIC-04 | PED-US-015, PED-US-016, PED-US-017, PED-US-018, PED-US-019 |
-| PED-EPIC-05 | PED-US-020, PED-US-021, PED-US-022, PED-US-023, PED-US-024 |
-| PED-EPIC-06 | PED-US-025, PED-US-026, PED-US-027, PED-US-028 |
-| PED-EPIC-07 | PED-US-029, PED-US-030, PED-US-031, PED-US-032, PED-US-033 |
-| PED-EPIC-08 | PED-US-034, PED-US-035, PED-US-036, PED-US-037, PED-US-038, PED-US-039, PED-US-040 |
+*Scenario 2 : variante ou refus*
 
-## 6. Decisions de l'etape
-
-- Les stories restent non priorisees dans ce document.
-- Les stories ne sont pas encore affectees a des sprints.
-- Les tests sont exprimes sous forme d'angles de test, pas encore comme cas de test detailles avec pas d'execution.
-- Les roles applicatifs restent limites au service Pedalio: visiteur, membre, membre preteur derive, membre non preteur derive, administrateur.
-- Les donnees pedagogiques sont gerees comme support de test, pas comme role produit.
-
-## 7. Definition de succes de l'etape 4
-
-L'etape 4 est consideree terminee lorsque:
-
-- les features sont identifiees et rattachees aux EPICS;
-- les user stories ont des identifiants stables;
-- chaque story contient une formulation, des criteres d'acceptation et des angles de test;
-- la couverture reste coherente avec le perimetre fonctionnel;
-- aucune priorisation de backlog, estimation ou planification de sprint n'a encore ete produite.
-
-## 8. Prochaine etape proposee
-
-Apres validation des features et user stories, la prochaine etape sera la construction du backlog structure. Elle devra ajouter la priorisation, les statuts ou colonnes suggeres, les dependances, les types d'items Jira et les premiers champs utiles pour l'export.
+- *Etant donne* une situation alternative ou invalide
+- *Lorsque* un test manuel est cree
+- *Alors* il reference la story Pedalio correspondante

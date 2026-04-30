@@ -2,18 +2,16 @@
 
 ## Objectif
 
-Ce dossier contient des fichiers CSV pour recreer le backlog Pedalio dans Jira, avant l'implementation du code. Ils sont prevus pour deux instances Jira distinctes, une par equipe, sans connaitre a l'avance les comptes des etudiants.
+Ce dossier contient des fichiers CSV pour recreer le backlog Pedalio dans Jira, avant l'implementation du code.
 
-Les champs `Assignee` sont volontairement vides. Ce n'est pas bloquant pour importer le backlog: les etudiants pourront s'ajouter dans Jira, puis creer et executer leurs cas de test dans QAlity avec leur propre compte.
+Les affectations sont volontairement laissees hors du CSV. Ce n'est pas bloquant pour importer le backlog: les etudiants pourront s'ajouter dans Jira, puis creer et executer leurs cas de test dans QAlity avec leur propre compte.
 
 ## Fichiers
 
 | Fichier | Usage |
 | --- | --- |
 | `pedalio-jira-epics.csv` | Import des 8 epics |
-| `pedalio-jira-stories-all.csv` | Import des 40 user stories |
-| `pedalio-jira-stories-equipe-a.csv` | Sous-ensemble de stories pour l'equipe A, 5 etudiants |
-| `pedalio-jira-stories-equipe-b.csv` | Sous-ensemble de stories pour l'equipe B, 6 etudiants |
+| `pedalio-jira-stories-all.csv` | Import des 59 user stories conservees, avec descriptions detaillees et scenarios BDD |
 | `jira-field-mapping.md` | Guide de mapping des champs CSV vers Jira |
 
 ## Recommendation d'import
@@ -24,9 +22,7 @@ Pour chaque instance Jira:
 2. Utiliser un compte Jira ayant les droits d'administration necessaires pour l'import CSV.
 3. Importer d'abord `pedalio-jira-epics.csv`.
 4. Importer ensuite `pedalio-jira-stories-all.csv`.
-5. Conserver les fichiers equipe A/B comme support de repartition pedagogique, ou les importer uniquement si chaque instance ne doit contenir que le travail de son equipe.
-6. Ne pas mapper `Assignee` tant que les utilisateurs Jira ne sont pas connus.
-7. Ne pas mapper `Planned Sprint` vers le champ Jira `Sprint` sauf si les sprints existent deja dans le board Jira. Ce champ peut rester en label, description ou champ texte.
+5. Ajouter les affectations manuellement dans Jira lorsque les utilisateurs sont connus.
 
 ## Notes importantes
 
@@ -40,7 +36,7 @@ Pour chaque instance Jira:
 Les fichiers ne creent pas de cas de test QAlity. Le backlog sert de source de tracabilite:
 
 - les etudiants creent leurs cas de test QAlity a partir des stories;
-- les cas de test peuvent citer les IDs `PED-US-001` a `PED-US-040`;
+- les cas de test peuvent citer les IDs `PED-US-001` a `PED-US-059`;
 - les executions QAlity seront naturellement associees aux comptes Jira reels des etudiants apres leur ajout dans chaque instance.
 
 ## Sources Atlassian consultees
