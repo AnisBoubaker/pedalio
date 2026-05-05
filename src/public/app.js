@@ -333,7 +333,7 @@ function eligibilitySummaryTemplate(eligibility) {
   return `
     <div class="kpis">
       <div class="kpi"><strong>${eligibility.canBorrow ? 'Oui' : 'Non'}</strong><span>emprunt autorise</span></div>
-      <div class="kpi"><strong>${eligibility.availableBikeCount}</strong><span>velos disponibles</span></div>
+      <div class="kpi"><strong>${eligibility.availableBikeCount}</strong><span>velos publies ou en atelier</span></div>
       <div class="kpi"><strong>${eligibility.activeSubscription ? 'Actif' : 'Aucun'}</strong><span>abonnement</span></div>
     </div>
     <p>${escapeHtml(eligibility.reason)}</p>
@@ -720,7 +720,7 @@ function renderBikeList() {
   const photoCount = document.querySelector('#photo-count');
   if (bikeCount) bikeCount.textContent = String(state.bikes.length);
   if (availableCount) availableCount.textContent = String(state.bikes.filter((bike) => bike.status === 'available').length);
-  if (photoCount) photoCount.textContent = String(state.bikes.reduce((total, bike) => total + bike.photos.length, 0));
+  if (photoCount) photoCount.textContent = String(state.bikes.length);
 
   if (!state.bikes.length) {
     target.innerHTML = '<p class="muted">Aucun velo declare pour le moment.</p>';
@@ -801,7 +801,7 @@ function catalogDetailTemplate() {
       <p>${escapeHtml(bike.description || 'Aucune description ajoutee.')}</p>
       <p><strong>Proprietaire:</strong> ${escapeHtml(bike.ownerName || 'Membre Pedalio')}</p>
       <p><strong>Point de retrait:</strong> ${escapeHtml(bike.pickupLocation || 'Non precise')}</p>
-      <p><strong>Conditions:</strong> ${escapeHtml(bike.pickupInstructions || 'Aucune condition particuliere indiquee.')}</p>
+      <p><strong>Conditions:</strong> ${escapeHtml(bike.equipment || 'Aucune condition particuliere indiquee.')}</p>
       ${eligibility ? `<div class="message ${eligibility.canBorrow ? 'success' : 'error'}">${escapeHtml(unavailableReason || eligibility.reason)}</div>` : ''}
       <div class="actions">
         <button class="btn secondary" id="check-borrow" ${canAsk ? '' : 'disabled'}>Verifier l admissibilite</button>
@@ -1386,7 +1386,7 @@ function renderAdminBorrowings() {
             <td>${escapeHtml(borrowing.borrowerName)}</td>
             <td>${escapeHtml(borrowing.ownerName)}</td>
             <td><span class="badge status-${borrowing.status}">${borrowingLabels[borrowing.status] || borrowing.status}</span></td>
-            <td>${formatDate(borrowing.dueAt)}</td>
+            <td>${formatDate(borrowing.requestedAt)}</td>
             <td>${borrowing.status === 'active' ? `<button class="btn danger" data-force-close-borrowing="${borrowing.id}">Cloturer</button>` : '<span class="muted">-</span>'}</td>
           </tr>
         `).join('')}

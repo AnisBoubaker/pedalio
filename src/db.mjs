@@ -181,7 +181,7 @@ export function publicUser(row) {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
-    phone: row.phone || '',
+    phone: row.role === 'admin' ? row.phone || '' : '',
     sector: row.sector,
     role: row.role,
     status: row.status,
@@ -207,7 +207,7 @@ export function publicBike(row, photos = []) {
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    photos: photos.map((photo) => ({
+    photos: photos.slice(0, 2).map((photo) => ({
       id: photo.id,
       dataUrl: photo.data_url,
       createdAt: photo.created_at
@@ -217,12 +217,15 @@ export function publicBike(row, photos = []) {
 
 export function publicSubscription(row) {
   if (!row) return null;
+  const endsAt = row.ends_at && row.status === 'active'
+    ? new Date(new Date(row.ends_at).getTime() - 1000 * 60 * 60 * 24).toISOString()
+    : row.ends_at;
   return {
     id: row.id,
     userId: row.user_id,
     status: row.status,
     startsAt: row.starts_at,
-    endsAt: row.ends_at,
+    endsAt,
     createdAt: row.created_at
   };
 }

@@ -205,7 +205,7 @@ function eligibilityForUser(userId) {
   const availableBikeCount = db.prepare(`
     SELECT COUNT(*) AS count
     FROM bikes
-    WHERE owner_id = ? AND status = 'available'
+    WHERE owner_id = ? AND status IN ('available', 'maintenance')
   `).get(userId).count;
   const activeSubscription = db.prepare(`
     SELECT id
@@ -353,7 +353,7 @@ function adminBorrowingRows() {
 }
 
 function bikeIsComplete(bike) {
-  return ['name', 'type', 'size', 'condition', 'sector', 'pickup_location', 'pickup_instructions']
+  return ['name', 'type', 'size', 'condition', 'sector', 'pickup_location']
     .every((field) => cleanText(bike[field]));
 }
 
@@ -517,7 +517,7 @@ async function handleApi(req, res, url) {
     const params = [user.id];
     for (const [field, value] of Object.entries(filters)) {
       if (!value) continue;
-      const column = field === 'condition' ? 'condition' : field;
+      const column = field === 'condition' ? 'type' : field;
       where.push(`b.${column} = ?`);
       params.push(value);
     }
@@ -582,7 +582,7 @@ async function handleApi(req, res, url) {
     if (bike.owner_id === user.id) return sendJson(res, 409, { error: 'Utilisez votre espace velo pour modifier ou retirer votre propre velo.' });
     const result = db.prepare(`
       INSERT INTO incidents (bike_id, reporter_id, type, description)
-      VALUES (?, ?, 'bike', ?)
+      VALUES (?, ?, 'borrowing', ?)
     `).run(bike.id, user.id, description);
     return sendJson(res, 201, {
       incident: publicIncident(incidentById(result.lastInsertRowid)),
@@ -719,7 +719,7 @@ async function handleApi(req, res, url) {
     const body = await readJson(req);
     const decision = cleanText(body.decision);
     if (!['accepted', 'refused'].includes(decision)) return sendJson(res, 400, { error: 'Decision invalide.' });
-    const dueUpdate = decision === 'accepted' ? ", due_at = datetime(due_at, '+3 days')" : '';
+    const dueUpdate = decision === 'accepted' ? ", due_at = datetime(due_at, '+2 days')" : '';
     db.prepare(`
       UPDATE borrowings
       SET extension_status = ?,
@@ -757,7 +757,7 @@ async function handleApi(req, res, url) {
         WHERE id = ?
       `).run(returnCondition, returnNotes || null, returnBorrowingId);
       db.prepare("UPDATE bikes SET status = ? WHERE id = ?")
-        .run(incidentDescription ? 'maintenance' : 'available', borrowing.bike_id);
+        .run('available', borrowing.bike_id);
       if (incidentDescription) {
         db.prepare(`
           INSERT INTO incidents (bike_id, borrowing_id, reporter_id, type, description)
@@ -1001,7 +1001,7 @@ async function handleApi(req, res, url) {
       users: db.prepare('SELECT COUNT(*) AS count FROM users').get().count,
       suspendedUsers: db.prepare("SELECT COUNT(*) AS count FROM users WHERE status = 'suspended'").get().count,
       bikes: db.prepare('SELECT COUNT(*) AS count FROM bikes').get().count,
-      availableBikes: db.prepare("SELECT COUNT(*) AS count FROM bikes WHERE status = 'available'").get().count,
+      availableBikes: db.prepare("SELECT COUNT(*) AS count FROM bikes WHERE status <> 'retired'").get().count,
       activeBorrowings: db.prepare("SELECT COUNT(*) AS count FROM borrowings WHERE status = 'active'").get().count,
       openIncidents: db.prepare("SELECT COUNT(*) AS count FROM incidents WHERE status = 'open'").get().count
     };
@@ -1020,7 +1020,7 @@ async function handleApi(req, res, url) {
       where.push('role = ?');
       params.push(role);
     }
-    if (status) {
+    if (status && role) {
       where.push('status = ?');
       params.push(status);
     }
@@ -1096,7 +1096,7 @@ async function handleApi(req, res, url) {
             return_notes = ?
         WHERE id = ?
       `).run(reason, forceCloseBorrowingId);
-      db.prepare('UPDATE bikes SET status = ? WHERE id = ?').run(bikeStatus, borrowing.bike_id);
+      db.prepare('UPDATE bikes SET status = ? WHERE id = ?').run(bikeStatus === 'suspended' ? 'suspended' : 'maintenance', borrowing.bike_id);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
