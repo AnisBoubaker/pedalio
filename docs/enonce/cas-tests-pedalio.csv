@@ -1,0 +1,119 @@
+EPIC ID,User Story ID,ID CT,Titre CT
+PED-EPIC-01,PED-US-001,PED-US-001-CT01,Creer un compte avec donnees valides - Scenario 1
+PED-EPIC-01,PED-US-001,PED-US-001-CT02,Creer un compte avec donnees valides - Scenario 2
+PED-EPIC-01,PED-US-002,PED-US-002-CT01,Refuser un email deja utilise - Scenario 1
+PED-EPIC-01,PED-US-002,PED-US-002-CT02,Refuser un email deja utilise - Scenario 2
+PED-EPIC-01,PED-US-003,PED-US-003-CT01,Se connecter - Scenario 1
+PED-EPIC-01,PED-US-003,PED-US-003-CT02,Se connecter - Scenario 2
+PED-EPIC-01,PED-US-004,PED-US-004-CT01,Se deconnecter - Scenario 1
+PED-EPIC-01,PED-US-004,PED-US-004-CT02,Se deconnecter - Scenario 2
+PED-EPIC-01,PED-US-005,PED-US-005-CT01,Consulter son profil - Scenario 1
+PED-EPIC-01,PED-US-005,PED-US-005-CT02,Consulter son profil - Scenario 2
+PED-EPIC-01,PED-US-006,PED-US-006-CT01,Modifier son profil - Scenario 1
+PED-EPIC-01,PED-US-006,PED-US-006-CT02,Modifier son profil - Scenario 2
+PED-EPIC-01,PED-US-007,PED-US-007-CT01,Refuser un email de profil duplique - Scenario 1
+PED-EPIC-01,PED-US-007,PED-US-007-CT02,Refuser un email de profil duplique - Scenario 2
+PED-EPIC-01,PED-US-008,PED-US-008-CT01,Proteger l acces administrateur - Scenario 1
+PED-EPIC-01,PED-US-008,PED-US-008-CT02,Proteger l acces administrateur - Scenario 2
+PED-EPIC-01,PED-US-009,PED-US-009-CT01,Bloquer les actions d un compte suspendu - Scenario 1
+PED-EPIC-01,PED-US-009,PED-US-009-CT02,Bloquer les actions d un compte suspendu - Scenario 2
+PED-EPIC-02,PED-US-010,PED-US-010-CT01,Ouvrir le formulaire de declaration de velo - Scenario 1
+PED-EPIC-02,PED-US-010,PED-US-010-CT02,Ouvrir le formulaire de declaration de velo - Scenario 2
+PED-EPIC-02,PED-US-011,PED-US-011-CT01,Enregistrer un velo valide - Scenario 1
+PED-EPIC-02,PED-US-011,PED-US-011-CT02,Enregistrer un velo valide - Scenario 2
+PED-EPIC-02,PED-US-012,PED-US-012-CT01,Modifier un velo proprietaire - Scenario 1
+PED-EPIC-02,PED-US-012,PED-US-012-CT02,Modifier un velo proprietaire - Scenario 2
+PED-EPIC-02,PED-US-013,PED-US-013-CT01,Publier un velo complet - Scenario 1
+PED-EPIC-02,PED-US-013,PED-US-013-CT02,Publier un velo complet - Scenario 2
+PED-EPIC-02,PED-US-014,PED-US-014-CT01,Retirer un velo du partage - Scenario 1
+PED-EPIC-02,PED-US-014,PED-US-014-CT02,Retirer un velo du partage - Scenario 2
+PED-EPIC-02,PED-US-015,PED-US-015-CT01,Mettre un velo en maintenance - Scenario 1
+PED-EPIC-02,PED-US-015,PED-US-015-CT02,Mettre un velo en maintenance - Scenario 2
+PED-EPIC-02,PED-US-016,PED-US-016-CT01,Remettre un velo disponible apres maintenance - Scenario 1
+PED-EPIC-02,PED-US-016,PED-US-016-CT02,Remettre un velo disponible apres maintenance - Scenario 2
+PED-EPIC-02,PED-US-052,PED-US-052-CT01,Ajouter une photo a un velo - Scenario 1
+PED-EPIC-02,PED-US-052,PED-US-052-CT02,Ajouter une photo a un velo - Scenario 2
+PED-EPIC-02,PED-US-053,PED-US-053-CT01,Supprimer une photo de velo - Scenario 1
+PED-EPIC-02,PED-US-053,PED-US-053-CT02,Supprimer une photo de velo - Scenario 2
+PED-EPIC-02,PED-US-054,PED-US-054-CT01,Definir un point de retrait - Scenario 1
+PED-EPIC-02,PED-US-054,PED-US-054-CT02,Definir un point de retrait - Scenario 2
+PED-EPIC-03,PED-US-017,PED-US-017-CT01,Afficher le catalogue des velos disponibles - Scenario 1
+PED-EPIC-03,PED-US-017,PED-US-017-CT02,Afficher le catalogue des velos disponibles - Scenario 2
+PED-EPIC-03,PED-US-018,PED-US-018-CT01,Afficher un catalogue vide - Scenario 1
+PED-EPIC-03,PED-US-018,PED-US-018-CT02,Afficher un catalogue vide - Scenario 2
+PED-EPIC-03,PED-US-019,PED-US-019-CT01,Filtrer les velos - Scenario 1
+PED-EPIC-03,PED-US-019,PED-US-019-CT02,Filtrer les velos - Scenario 2
+PED-EPIC-03,PED-US-020,PED-US-020-CT01,Reinitialiser les filtres du catalogue - Scenario 1
+PED-EPIC-03,PED-US-020,PED-US-020-CT02,Reinitialiser les filtres du catalogue - Scenario 2
+PED-EPIC-03,PED-US-021,PED-US-021-CT01,Consulter une fiche velo - Scenario 1
+PED-EPIC-03,PED-US-021,PED-US-021-CT02,Consulter une fiche velo - Scenario 2
+PED-EPIC-03,PED-US-022,PED-US-022-CT01,Afficher l action d emprunt selon eligibilite - Scenario 1
+PED-EPIC-03,PED-US-022,PED-US-022-CT02,Afficher l action d emprunt selon eligibilite - Scenario 2
+PED-EPIC-03,PED-US-023,PED-US-023-CT01,Reverifier la disponibilite avant emprunt - Scenario 1
+PED-EPIC-03,PED-US-023,PED-US-023-CT02,Reverifier la disponibilite avant emprunt - Scenario 2
+PED-EPIC-03,PED-US-055,PED-US-055-CT01,Consulter les conditions de pret - Scenario 1
+PED-EPIC-03,PED-US-055,PED-US-055-CT02,Consulter les conditions de pret - Scenario 2
+PED-EPIC-04,PED-US-031,PED-US-031-CT01,Creer une demande d emprunt - Scenario 1
+PED-EPIC-04,PED-US-031,PED-US-031-CT02,Creer une demande d emprunt - Scenario 2
+PED-EPIC-04,PED-US-032,PED-US-032-CT01,Annuler une demande non active - Scenario 1
+PED-EPIC-04,PED-US-032,PED-US-032-CT02,Annuler une demande non active - Scenario 2
+PED-EPIC-04,PED-US-033,PED-US-033-CT01,Activer un emprunt - Scenario 1
+PED-EPIC-04,PED-US-033,PED-US-033-CT02,Activer un emprunt - Scenario 2
+PED-EPIC-04,PED-US-034,PED-US-034-CT01,Bloquer l emprunt de son propre velo - Scenario 1
+PED-EPIC-04,PED-US-034,PED-US-034-CT02,Bloquer l emprunt de son propre velo - Scenario 2
+PED-EPIC-04,PED-US-035,PED-US-035-CT01,Bloquer un nouvel emprunt incompatible - Scenario 1
+PED-EPIC-04,PED-US-035,PED-US-035-CT02,Bloquer un nouvel emprunt incompatible - Scenario 2
+PED-EPIC-04,PED-US-036,PED-US-036-CT01,Restituer un velo - Scenario 1
+PED-EPIC-04,PED-US-036,PED-US-036-CT02,Restituer un velo - Scenario 2
+PED-EPIC-04,PED-US-037,PED-US-037-CT01,Restituer avec incident ouvert - Scenario 1
+PED-EPIC-04,PED-US-037,PED-US-037-CT02,Restituer avec incident ouvert - Scenario 2
+PED-EPIC-04,PED-US-038,PED-US-038-CT01,Consulter son historique d emprunts - Scenario 1
+PED-EPIC-04,PED-US-038,PED-US-038-CT02,Consulter son historique d emprunts - Scenario 2
+PED-EPIC-04,PED-US-039,PED-US-039-CT01,Consulter l historique de pret de ses velos - Scenario 1
+PED-EPIC-04,PED-US-039,PED-US-039-CT02,Consulter l historique de pret de ses velos - Scenario 2
+PED-EPIC-04,PED-US-056,PED-US-056-CT01,Confirmer la remise du velo - Scenario 1
+PED-EPIC-04,PED-US-056,PED-US-056-CT02,Confirmer la remise du velo - Scenario 2
+PED-EPIC-04,PED-US-057,PED-US-057-CT01,Demander une prolongation d emprunt - Scenario 1
+PED-EPIC-04,PED-US-057,PED-US-057-CT02,Demander une prolongation d emprunt - Scenario 2
+PED-EPIC-04,PED-US-058,PED-US-058-CT01,Accepter ou refuser une prolongation - Scenario 1
+PED-EPIC-04,PED-US-058,PED-US-058-CT02,Accepter ou refuser une prolongation - Scenario 2
+PED-EPIC-04,PED-US-059,PED-US-059-CT01,Evaluer l etat du velo au retour - Scenario 1
+PED-EPIC-04,PED-US-059,PED-US-059-CT02,Evaluer l etat du velo au retour - Scenario 2
+PED-EPIC-05,PED-US-024,PED-US-024-CT01,Calculer l eligibilite gratuite - Scenario 1
+PED-EPIC-05,PED-US-024,PED-US-024-CT02,Calculer l eligibilite gratuite - Scenario 2
+PED-EPIC-05,PED-US-025,PED-US-025-CT01,Afficher l explication d eligibilite - Scenario 1
+PED-EPIC-05,PED-US-025,PED-US-025-CT02,Afficher l explication d eligibilite - Scenario 2
+PED-EPIC-05,PED-US-026,PED-US-026-CT01,Bloquer un non preteur sans abonnement - Scenario 1
+PED-EPIC-05,PED-US-026,PED-US-026-CT02,Bloquer un non preteur sans abonnement - Scenario 2
+PED-EPIC-05,PED-US-027,PED-US-027-CT01,Souscrire un abonnement simule - Scenario 1
+PED-EPIC-05,PED-US-027,PED-US-027-CT02,Souscrire un abonnement simule - Scenario 2
+PED-EPIC-05,PED-US-028,PED-US-028-CT01,Gerer un paiement refuse - Scenario 1
+PED-EPIC-05,PED-US-028,PED-US-028-CT02,Gerer un paiement refuse - Scenario 2
+PED-EPIC-05,PED-US-029,PED-US-029-CT01,Expirer un abonnement - Scenario 1
+PED-EPIC-05,PED-US-029,PED-US-029-CT02,Expirer un abonnement - Scenario 2
+PED-EPIC-05,PED-US-030,PED-US-030-CT01,Renouveler un abonnement expire - Scenario 1
+PED-EPIC-05,PED-US-030,PED-US-030-CT02,Renouveler un abonnement expire - Scenario 2
+PED-EPIC-06,PED-US-040,PED-US-040-CT01,Signaler un probleme sur un velo - Scenario 1
+PED-EPIC-06,PED-US-040,PED-US-040-CT02,Signaler un probleme sur un velo - Scenario 2
+PED-EPIC-06,PED-US-041,PED-US-041-CT01,Signaler un incident d emprunt - Scenario 1
+PED-EPIC-06,PED-US-041,PED-US-041-CT02,Signaler un incident d emprunt - Scenario 2
+PED-EPIC-06,PED-US-042,PED-US-042-CT01,Consulter les incidents a traiter - Scenario 1
+PED-EPIC-06,PED-US-042,PED-US-042-CT02,Consulter les incidents a traiter - Scenario 2
+PED-EPIC-06,PED-US-043,PED-US-043-CT01,Resoudre un incident - Scenario 1
+PED-EPIC-06,PED-US-043,PED-US-043-CT02,Resoudre un incident - Scenario 2
+PED-EPIC-06,PED-US-044,PED-US-044-CT01,Suspendre un velo suite a probleme - Scenario 1
+PED-EPIC-06,PED-US-044,PED-US-044-CT02,Suspendre un velo suite a probleme - Scenario 2
+PED-EPIC-07,PED-US-045,PED-US-045-CT01,Consulter le tableau de bord admin - Scenario 1
+PED-EPIC-07,PED-US-045,PED-US-045-CT02,Consulter le tableau de bord admin - Scenario 2
+PED-EPIC-07,PED-US-046,PED-US-046-CT01,Lister les utilisateurs - Scenario 1
+PED-EPIC-07,PED-US-046,PED-US-046-CT02,Lister les utilisateurs - Scenario 2
+PED-EPIC-07,PED-US-047,PED-US-047-CT01,Filtrer les utilisateurs - Scenario 1
+PED-EPIC-07,PED-US-047,PED-US-047-CT02,Filtrer les utilisateurs - Scenario 2
+PED-EPIC-07,PED-US-048,PED-US-048-CT01,Suspendre un compte - Scenario 1
+PED-EPIC-07,PED-US-048,PED-US-048-CT02,Suspendre un compte - Scenario 2
+PED-EPIC-07,PED-US-049,PED-US-049-CT01,Reactiver un compte - Scenario 1
+PED-EPIC-07,PED-US-049,PED-US-049-CT02,Reactiver un compte - Scenario 2
+PED-EPIC-07,PED-US-050,PED-US-050-CT01,Administrer les velos et emprunts - Scenario 1
+PED-EPIC-07,PED-US-050,PED-US-050-CT02,Administrer les velos et emprunts - Scenario 2
+PED-EPIC-07,PED-US-051,PED-US-051-CT01,Forcer la cloture d un emprunt bloque - Scenario 1
+PED-EPIC-07,PED-US-051,PED-US-051-CT02,Forcer la cloture d un emprunt bloque - Scenario 2

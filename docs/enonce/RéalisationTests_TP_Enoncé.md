@@ -42,19 +42,25 @@ Cette section est volontairement détaillée. Vous avez déjà Node.js 24 instal
 
 ### 1. Récupérer le projet
 
-Récupérez le projet Pedalio sur Teams (fichier `pedalio.zip`), puis ouvrez un terminal (`cmd` ou `PowerShell`) dans le dossier du projet.
+Récupérez le projet Pedalio sur Teams (fichier `pedalio.zip`), et décompressez le dans le dossier C:\Tests:
+
+![Image 1](./images/Shot1.png)
+
+
+
+![Image 2](./images/Shot2.png)
+
+
+
+puis ouvrez un terminal (`cmd` ou `PowerShell`) dans le dossier du projet.
 
 Pour ouvrir le dossier du projet dans le terminal:
 
 ```bash
-cd chemin/vers/pedalio
+cd C:\Tests\pedalio
 ```
 
-Pour vérifier que vous êtes au bon endroit, la commande suivante doit afficher des fichiers comme `package.json`, `README.md` et `src` :
-
-```bash
-dir
-```
+![Image 3](./images/shot3.png)
 
 ### 2. Démarrer l'application
 
